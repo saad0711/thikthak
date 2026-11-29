@@ -9,6 +9,7 @@ use Database\Factories\ProviderProfileFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Shared provider-only record. F13 adds profile/portfolio behaviour through
@@ -54,5 +55,10 @@ class ProviderProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function serviceRequestResponses(): HasMany
+    {
+        return $this->hasMany(ServiceRequestProviderResponse::class);
     }
 }

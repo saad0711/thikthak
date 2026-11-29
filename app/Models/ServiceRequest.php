@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\ProviderProfile;
 
 /**
  * F4: a job a customer posts so providers can quote on it.
@@ -59,6 +60,16 @@ class ServiceRequest extends Model
                 [$request->latitude, $request->longitude] = config("thikthak.areas.{$request->area_name}", [null, null]);
             }
         });
+
+        static::created(function (self $serviceRequest) {
+            ProviderProfile::query()->whereHas('services', fn (Builder $query) => $query->whereKey($serviceRequest->service_id))
+                ->eachById(function (ProviderProfile $profile) use ($serviceRequest) {
+                    $serviceRequest->providerResponses()->firstOrCreate(
+                        ['provider_profile_id' => $profile->id],
+                        ['made_available_at' => now()],
+                    );
+                });
+        });
     }
 
     /**
@@ -86,6 +97,11 @@ class ServiceRequest extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(ServiceRequestPhoto::class);
+    }
+
+    public function providerResponses(): HasMany
+    {
+        return $this->hasMany(ServiceRequestProviderResponse::class);
     }
 
     /**

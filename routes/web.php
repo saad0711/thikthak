@@ -25,6 +25,7 @@ use App\Http\Controllers\ProviderComparisonController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\PromoRedemptionController;
+use App\Http\Controllers\Provider\ServiceRequestResponseController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\CertificationController;
 use App\Http\Controllers\PortfolioItemController;
@@ -146,6 +147,8 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
 
         Route::get('/verification', [ProviderVerificationController::class, 'show'])->name('verification.show');
         Route::post('/verification', [ProviderVerificationController::class, 'store'])->name('verification.store');
+        Route::get('/requests', [ServiceRequestResponseController::class, 'index'])->name('requests.index');
+        Route::post('/requests/{serviceRequest}/respond', [ServiceRequestResponseController::class, 'respond'])->name('requests.respond');
     });
 
     // Admins: dashboard and F1 catalog management

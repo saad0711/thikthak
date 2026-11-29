@@ -11,7 +11,7 @@ class ProviderComparisonController extends Controller
     {
         $ids = array_values(array_unique(array_filter(explode(',', (string) $request->query('providers')))));
         abort_unless(count($ids) >= 2 && count($ids) <= 4, 422, 'Select between two and four providers.');
-        $providers = ProviderProfile::with(['user', 'services', 'reviews', 'workingHours', 'daysOff'])->whereIn('id', $ids)->get();
+        $providers = ProviderProfile::with(['user', 'services', 'reviews', 'workingHours', 'daysOff', 'serviceRequestResponses' => fn ($query) => $query->whereNotNull('first_responded_at')])->whereIn('id', $ids)->get();
         abort_unless($providers->count() === count($ids), 404);
 
         $nextSlots = [];

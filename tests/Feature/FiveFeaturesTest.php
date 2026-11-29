@@ -8,6 +8,8 @@ use App\Models\PromoCode;
 use App\Models\ProviderProfile;
 use App\Models\Review;
 use App\Models\Service;
+use App\Models\ServiceRequest;
+use App\Models\ServiceRequestProviderResponse;
 use App\Models\ServiceCategory;
 use App\Models\User;
 use App\Models\VerificationRequest;
@@ -16,6 +18,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+use Carbon\Carbon;
 
 class FiveFeaturesTest extends TestCase
 {
@@ -81,6 +84,52 @@ class FiveFeaturesTest extends TestCase
 
         $this->get(route('providers.compare', ['providers' => $first->id.','.$second->id]))
             ->assertOk()->assertSee($first->user->name)->assertSee($second->user->name);
+    }
+
+    public function test_provider_first_response_is_recorded_once_from_server_timestamps(): void
+    {
+        $customer = User::factory()->customer()->create();
+        $provider = User::factory()->provider()->create();
+        $service = Service::factory()->create();
+        $provider->providerProfile->services()->attach($service, ['price' => 500]);
+        Carbon::setTestNow('2026-11-29 10:00:00');
+        $request = ServiceRequest::factory()->create(['customer_id' => $customer->id, 'service_id' => $service->id]);
+        $response = ServiceRequestProviderResponse::firstOrFail();
+        Carbon::setTestNow('2026-11-29 10:30:00');
+
+        $this->actingAs($provider)->post(route('provider.requests.respond', $request))->assertRedirect();
+        $this->assertSame(1800, $response->fresh()->responseSeconds());
+        $this->actingAs($provider)->post(route('provider.requests.respond', $request))->assertRedirect();
+        $this->assertDatabaseCount('service_request_provider_responses', 1);
+        $this->assertSame(1800, $response->fresh()->responseSeconds());
+        Carbon::setTestNow();
+    }
+
+    public function test_customer_cannot_record_a_provider_response_or_supply_timestamps(): void
+    {
+        $customer = User::factory()->customer()->create();
+        $provider = User::factory()->provider()->create();
+        $service = Service::factory()->create();
+        $provider->providerProfile->services()->attach($service, ['price' => 500]);
+        $request = ServiceRequest::factory()->create(['customer_id' => $customer->id, 'service_id' => $service->id]);
+
+        $this->actingAs($customer)->post(route('provider.requests.respond', $request), ['first_responded_at' => now()->subDay()])->assertForbidden();
+        $this->assertNull(ServiceRequestProviderResponse::firstOrFail()->first_responded_at);
+    }
+
+    public function test_comparison_uses_actual_average_response_time_and_handles_no_data(): void
+    {
+        $customer = User::factory()->customer()->create();
+        $first = User::factory()->provider()->create()->providerProfile;
+        $second = User::factory()->provider()->create()->providerProfile;
+        $service = Service::factory()->create();
+        $first->services()->attach($service, ['price' => 500]);
+        $request = ServiceRequest::factory()->create(['customer_id' => $customer->id, 'service_id' => $service->id]);
+        $record = ServiceRequestProviderResponse::where('provider_profile_id', $first->id)->firstOrFail();
+        $record->update(['made_available_at' => now()->subMinutes(30), 'first_responded_at' => now()]);
+
+        $this->get(route('providers.compare', ['providers' => $first->id.','.$second->id]))
+            ->assertOk()->assertSee('30 min')->assertSee('Not enough response data yet.');
     }
 
     public function test_completed_booking_is_auto_confirmed_after_24_hours_only_once(): void

@@ -32,6 +32,27 @@ trait HasVerification
 
     public function bookings(): HasMany { return $this->hasMany(\App\Models\Booking::class); }
 
+    public function averageResponseSeconds(): ?int
+    {
+        $responses = $this->relationLoaded('serviceRequestResponses')
+            ? $this->serviceRequestResponses
+            : $this->serviceRequestResponses()->whereNotNull('first_responded_at')->get();
+
+        $seconds = $responses->map(fn (\App\Models\ServiceRequestProviderResponse $response) => $response->responseSeconds())
+            ->filter(fn (?int $value) => $value !== null);
+
+        return $seconds->isEmpty() ? null : (int) round($seconds->avg());
+    }
+
+    public function averageResponseTimeLabel(): ?string
+    {
+        $seconds = $this->averageResponseSeconds();
+        if ($seconds === null) return null;
+        if ($seconds < 3600) return max(1, (int) round($seconds / 60)).' min';
+
+        return number_format($seconds / 3600, 1).' hr';
+    }
+
     public function isVerified(): bool
     {
         return $this->verified_at !== null;
