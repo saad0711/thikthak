@@ -27,7 +27,10 @@
                 <p class="text-gray-700">Works in {{ $profile->area_name }}, within {{ $profile->radius_km }} km</p>
             @endif
 
-            {{-- F10 will show the average rating here. F17 will show the "Verified" badge here. --}}
+            <div class="mt-2 flex flex-wrap gap-2">
+                <x-verified-badge :profile="$profile" />
+                <span class="text-sm text-gray-700">{{ $profile->averageRating() !== null ? number_format($profile->averageRating(), 1).'/5 from '.$profile->reviews->count().' review(s)' : 'No reviews yet' }}</span>
+            </div>
         </div>
     </div>
 
@@ -54,6 +57,20 @@
                 @endforeach
             </ul>
         @endif
+    </section>
+
+    <section class="bg-white p-5 rounded shadow">
+        <h2 class="text-lg font-semibold mb-2">Ratings and reviews</h2>
+        @forelse ($profile->reviews as $review)
+            <article class="border-t py-3 first:border-t-0">
+                <p class="font-medium">{{ $review->customer->name }} <span class="text-sm font-normal text-gray-600">{{ number_format($review->overallScore(), 1) }}/5</span></p>
+                <p class="text-sm text-gray-600">Quality {{ $review->quality_score }}/5 · Punctuality {{ $review->punctuality_score }}/5 · Value {{ $review->value_score }}/5</p>
+                @if ($review->comment)<p class="mt-2 whitespace-pre-line">{{ $review->comment }}</p>@endif
+                @if ($review->provider_reply)<div class="mt-3 rounded bg-teal-50 p-3 text-sm"><strong>Provider reply:</strong> {{ $review->provider_reply }}</div>@endif
+            </article>
+        @empty
+            <p class="text-gray-600">No reviews yet.</p>
+        @endforelse
     </section>
 
     {{-- Certifications (title, issuer, year only. The files stay private.) --}}

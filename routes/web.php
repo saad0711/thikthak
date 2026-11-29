@@ -17,6 +17,14 @@ use App\Http\Controllers\Provider\DashboardController as ProviderDashboardContro
 use App\Http\Controllers\Provider\DayOffController;
 use App\Http\Controllers\Provider\OnlineStatusController;
 use App\Http\Controllers\Provider\ScheduleController;
+use App\Http\Controllers\Provider\VerificationController as ProviderVerificationController;
+use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
+use App\Http\Controllers\VerificationDocumentController;
+use App\Http\Controllers\JobStatusController;
+use App\Http\Controllers\ProviderComparisonController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\Admin\PromoCodeController;
+use App\Http\Controllers\PromoRedemptionController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\CertificationController;
 use App\Http\Controllers\PortfolioItemController;
@@ -35,6 +43,7 @@ Route::get('/', [CatalogController::class, 'index'])->name('home');
 Route::get('/services', [CatalogController::class, 'search'])->name('catalog.search');
 Route::get('/categories/{category:slug}', [CatalogController::class, 'category'])->name('catalog.category');
 // F13: Public provider profile
+Route::get('/providers/compare', [ProviderComparisonController::class, 'show'])->name('providers.compare');
 Route::get('/providers/{providerProfile}', [ProviderProfileController::class, 'show'])
     ->name('providers.show');
 
@@ -95,7 +104,15 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
             ->except('destroy')
             ->parameters(['requests' => 'serviceRequest']);
         Route::post('/requests/{serviceRequest}/cancel', [ServiceRequestController::class, 'cancel'])->name('requests.cancel');
+        Route::post('/bookings/{booking}/confirm', [JobStatusController::class, 'confirm'])->name('bookings.confirm');
+        Route::post('/bookings/{booking}/reviews', [ReviewController::class, 'store'])->name('bookings.reviews.store');
+        Route::post('/bookings/{booking}/promo-code', [PromoRedemptionController::class, 'store'])->name('bookings.promo.store');
     });
+
+    Route::post('/reviews/{review}/reply', [ReviewController::class, 'reply'])->middleware('role:provider')->name('reviews.reply');
+
+    Route::get('/bookings/{booking}', [JobStatusController::class, 'show'])->name('bookings.show');
+    Route::patch('/bookings/{booking}/status', [JobStatusController::class, 'update'])->middleware('role:provider')->name('bookings.status.update');
 
     // Providers: F13, F14 and F17 add their pages here
     Route::middleware('role:provider')->prefix('provider')->name('provider.')->group(function () {
@@ -126,6 +143,9 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         
         Route::post('/portfolio', [PortfolioItemController::class, 'store'])->name('portfolio.store');
         Route::delete('/portfolio/{portfolioItem}', [PortfolioItemController::class, 'destroy'])->name('portfolio.destroy');
+
+        Route::get('/verification', [ProviderVerificationController::class, 'show'])->name('verification.show');
+        Route::post('/verification', [ProviderVerificationController::class, 'store'])->name('verification.store');
     });
 
     // Admins: dashboard and F1 catalog management
@@ -133,5 +153,13 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
         Route::resource('categories', ServiceCategoryController::class)->except('show');
         Route::resource('services', ServiceController::class)->except('show');
+        Route::resource('promos', PromoCodeController::class)->except('show', 'destroy');
+        Route::get('/verifications', [AdminVerificationController::class, 'index'])->name('verifications.index');
+        Route::get('/verifications/{verificationRequest}', [AdminVerificationController::class, 'show'])->name('verifications.show');
+        Route::post('/verifications/{verificationRequest}/approve', [AdminVerificationController::class, 'approve'])->name('verifications.approve');
+        Route::post('/verifications/{verificationRequest}/reject', [AdminVerificationController::class, 'reject'])->name('verifications.reject');
     });
+
+    Route::get('/verification-documents/{verificationRequest}/{document}', [VerificationDocumentController::class, 'show'])
+        ->name('verification-documents.show');
 });
