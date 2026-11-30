@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureProviderIsVerified;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'active' => EnsureUserIsActive::class,
+            'verified.provider' => EnsureProviderIsVerified::class,
         ]);
 
         // Logged-in users who open /login or /register go to their dashboard instead.

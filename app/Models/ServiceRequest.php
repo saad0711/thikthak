@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * F4: a job a customer posts so providers can quote on it.
@@ -89,6 +90,71 @@ class ServiceRequest extends Model
     }
 
     /**
+     * Quotations submitted by providers in response to this request (F5).
+     *
+     * @return HasMany<Quotation, $this>
+     */
+    public function quotations(): HasMany
+    {
+        return $this->hasMany(Quotation::class);
+    }
+
+    /**
+     * The resulting booking once a quotation is accepted (F5).
+     *
+     * @return HasOne<Booking, $this>
+     */
+    public function booking(): HasOne
+    {
+        return $this->hasOne(Booking::class);
+    }
+
+    /**
+     * Business rule: new/revised quotes are accepted while Open or Quoted and not overdue.
+     */
+    public function canAcceptQuotes(): bool
+    {
+        return $this->canBeCancelled()
+            && ($this->deadline === null || $this->deadline->gte(today()));
+    }
+
+    /**
+     * Haversine distance in km between this request and the provider's area,
+     * falling back to case-insensitive area name comparison when coordinates are absent.
+     */
+    public function isWithinProviderArea(ProviderProfile $profile): bool
+    {
+        if (filled($profile->area_name) && filled($this->area_name)) {
+            $providerArea = mb_strtolower((string) $profile->area_name);
+            $requestArea = mb_strtolower((string) $this->area_name);
+
+            if ($providerArea === $requestArea || str_contains($providerArea, $requestArea) || str_contains($requestArea, $providerArea)) {
+                return true;
+            }
+        }
+
+        if (
+            $profile->latitude !== null && $profile->longitude !== null && $profile->radius_km !== null
+            && $this->latitude !== null && $this->longitude !== null
+        ) {
+            return $this->distanceKmTo((float) $profile->latitude, (float) $profile->longitude) <= (int) $profile->radius_km;
+        }
+
+        return false;
+    }
+
+    public function distanceKmTo(float $lat, float $lng): float
+    {
+        $earthRadiusKm = 6371.0;
+        $dLat = deg2rad($lat - (float) $this->latitude);
+        $dLon = deg2rad($lng - (float) $this->longitude);
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad((float) $this->latitude)) * cos(deg2rad($lat)) * sin($dLon / 2) ** 2;
+
+        return $earthRadiusKm * 2 * asin(min(1.0, sqrt($a)));
+    }
+
+    /**
      * Business rule: details can only change until the first quote arrives.
      */
     public function isEditable(): bool
@@ -147,5 +213,15 @@ class ServiceRequest extends Model
     {
         $query->whereIn('status', [ServiceRequestStatus::Open->value, ServiceRequestStatus::Quoted->value])
             ->whereDate('deadline', '<', today());
+    }
+
+    /**
+     * Open or Quoted requests that are still within their deadline (F5 job board).
+     */
+    #[Scope]
+    protected function acceptingQuotes(Builder $query): void
+    {
+        $query->whereIn('status', [ServiceRequestStatus::Open->value, ServiceRequestStatus::Quoted->value])
+            ->whereDate('deadline', '>=', today());
     }
 }

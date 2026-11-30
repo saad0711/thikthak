@@ -67,7 +67,12 @@ class ServiceRequestController extends Controller
         Gate::authorize('view', $serviceRequest);
 
         return view('requests.show', [
-            'serviceRequest' => $serviceRequest->load(['service.category', 'photos' => $this->photoOrder()]),
+            'serviceRequest' => $serviceRequest->load([
+                'service.category',
+                'photos' => $this->photoOrder(),
+                'quotations' => fn ($query) => $query->with(['providerProfile.user', 'items'])->latest(),
+                'booking.providerProfile.user',
+            ]),
         ]);
     }
 

@@ -11,11 +11,14 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
+use App\Http\Controllers\Customer\QuotationController as CustomerQuotationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Provider\AvailabilityController;
 use App\Http\Controllers\Provider\DashboardController as ProviderDashboardController;
 use App\Http\Controllers\Provider\DayOffController;
+use App\Http\Controllers\Provider\JobBoardController;
 use App\Http\Controllers\Provider\OnlineStatusController;
+use App\Http\Controllers\Provider\QuotationController as ProviderQuotationController;
 use App\Http\Controllers\Provider\ScheduleController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\CertificationController;
@@ -95,6 +98,10 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
             ->except('destroy')
             ->parameters(['requests' => 'serviceRequest']);
         Route::post('/requests/{serviceRequest}/cancel', [ServiceRequestController::class, 'cancel'])->name('requests.cancel');
+
+        // F5: Customer reviews, accepts or rejects quotations
+        Route::post('/requests/{serviceRequest}/quotes/{quotation}/accept', [CustomerQuotationController::class, 'accept'])->name('requests.quotes.accept');
+        Route::post('/requests/{serviceRequest}/quotes/{quotation}/reject', [CustomerQuotationController::class, 'reject'])->name('requests.quotes.reject');
     });
 
     // Providers: F13, F14 and F17 add their pages here
@@ -126,6 +133,19 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         
         Route::post('/portfolio', [PortfolioItemController::class, 'store'])->name('portfolio.store');
         Route::delete('/portfolio/{portfolioItem}', [PortfolioItemController::class, 'destroy'])->name('portfolio.destroy');
+
+        // F5: Job board & provider quotations
+        Route::get('/jobs', [JobBoardController::class, 'index'])->name('jobs.index');
+        Route::get('/jobs/{serviceRequest}', [JobBoardController::class, 'show'])->name('jobs.show');
+        Route::get('/quotations', [ProviderQuotationController::class, 'index'])->name('quotations.index');
+        Route::patch('/quotations/{quotation}/withdraw', [ProviderQuotationController::class, 'withdraw'])->name('quotations.withdraw');
+
+        Route::middleware('verified.provider')->group(function () {
+            Route::get('/jobs/{serviceRequest}/quote', [ProviderQuotationController::class, 'create'])->name('quotations.create');
+            Route::post('/jobs/{serviceRequest}/quote', [ProviderQuotationController::class, 'store'])->name('quotations.store');
+            Route::get('/quotations/{quotation}/edit', [ProviderQuotationController::class, 'edit'])->name('quotations.edit');
+            Route::put('/quotations/{quotation}', [ProviderQuotationController::class, 'update'])->name('quotations.update');
+        });
     });
 
     // Admins: dashboard and F1 catalog management

@@ -18,6 +18,8 @@
                     <a href="{{ route('requests.create') }}" class="{{ $navLink('requests.create') }}">Post a request</a>
                 @elseif (auth()->user()->isProvider())
                     <a href="{{ route('provider.dashboard') }}" class="{{ $navLink('provider.dashboard') }}">Dashboard</a>
+                    <a href="{{ route('provider.jobs.index') }}" class="{{ $navLink('provider.jobs.*') }}">Job board</a>
+                    <a href="{{ route('provider.quotations.index') }}" class="{{ $navLink('provider.quotations.*') }}">My quotes</a>
                     <a href="{{ route('provider.schedule.week') }}" class="{{ $navLink('provider.schedule.*') }}">Schedule</a>
                     <a href="{{ route('provider.availability.edit') }}" class="{{ $navLink('provider.availability.*') }}">Availability</a>
                     <a href="{{ route('provider.days-off.index') }}" class="{{ $navLink('provider.days-off.*') }}">Days off</a>

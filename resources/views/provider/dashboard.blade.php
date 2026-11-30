@@ -25,6 +25,14 @@
             <p class="mt-1 text-sm text-stone-600">Upload your NID to get the verified badge customers look for.</p>
             <p class="mt-3 text-xs font-medium uppercase tracking-wide text-amber-700">Coming soon</p>
         </div>
+        <div class="card">
+            <h2 class="font-semibold">Job Board &amp; Quotations</h2>
+            <p class="mt-1 text-sm text-stone-600">Browse matching customer requests and submit or manage itemized quotes.</p>
+            <div class="mt-4 flex items-center gap-3">
+                <a href="{{ route('provider.jobs.index') }}" class="btn-primary text-xs">Browse jobs</a>
+                <a href="{{ route('provider.quotations.index') }}" class="link text-xs">My quotes</a>
+            </div>
+        </div>
     </div>
 
     <div class="card mt-6">

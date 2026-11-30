@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             ServiceRequestSeeder::class,
             AvailabilitySeeder::class,
             ProviderProfileSeeder::class,
+            QuotationSeeder::class,
         ]);
     }
 }
