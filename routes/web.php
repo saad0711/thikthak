@@ -27,6 +27,8 @@ use App\Http\Controllers\ProviderProfileController;
 use App\Http\Controllers\ProviderServiceController;
 use App\Http\Controllers\ServiceAreaController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\MessageController;
 
 /*
 |--------------------------------------------------------------------------
@@ -154,4 +156,22 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::resource('categories', ServiceCategoryController::class)->except('show');
         Route::resource('services', ServiceController::class)->except('show');
     });
+});
+
+// ---------- F12: In-App Messaging ----------
+Route::middleware('auth')->group(function () {
+    // Inbox and one chat
+    Route::get('/messages', [ConversationController::class, 'index'])->name('conversations.index');
+    Route::get('/messages/{conversation}', [ConversationController::class, 'show'])->name('conversations.show');
+
+    // Start a chat about a request (a provider, or the customer who owns the request)
+    Route::post('/requests/{serviceRequest}/conversations', [ConversationController::class, 'store'])
+        ->name('conversations.store');
+
+    // Send a message (at most 30 per minute), check for new messages, open an attachment
+    Route::post('/messages/{conversation}', [MessageController::class, 'store'])
+        ->middleware('throttle:30,1')
+        ->name('messages.store');
+    Route::get('/messages/{conversation}/poll', [MessageController::class, 'poll'])->name('messages.poll');
+    Route::get('/messages/{message}/attachment', [MessageController::class, 'attachment'])->name('messages.attachment');
 });
