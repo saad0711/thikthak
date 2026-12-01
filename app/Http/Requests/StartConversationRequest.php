@@ -21,7 +21,7 @@ class StartConversationRequest extends FormRequest
             // A provider chats as themselves, so only a customer must choose a provider.
             // The chosen user must really be a provider.
             'provider_id' => [
-                Rule::requiredIf(fn () => $this->user()->role === 'customer'),
+                Rule::requiredIf(fn () => $this->user()->isCustomer()),
                 'integer',
                 Rule::exists('users', 'id')->where('role', 'provider'),
             ],

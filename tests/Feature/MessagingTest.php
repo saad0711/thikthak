@@ -2,14 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Booking;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\ProviderProfile;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -72,19 +72,17 @@ class MessagingTest extends TestCase
         ]);
     }
 
-    // F7 (Booking) is not built yet, so this helper makes a tiny bookings table by itself.
-    // When F7 is merged, change this helper to create a real booking with F7's factory.
+    // A real booking (F5 / F7) for this chat's request and provider, linked to the chat.
     private function attachBooking(Conversation $chat, string $status): void
     {
-        if (! Schema::hasTable('bookings')) {
-            Schema::create('bookings', function ($table) {
-                $table->id();
-                $table->string('status');
-            });
-        }
+        $profile = ProviderProfile::firstOrCreate(['user_id' => $chat->provider_id]);
 
-        $bookingId = DB::table('bookings')->insertGetId(['status' => $status]);
-        $chat->update(['booking_id' => $bookingId]);
+        $booking = Booking::factory()
+            ->for($chat->serviceRequest)
+            ->for($profile, 'providerProfile')
+            ->create(['status' => $status]);
+
+        $chat->update(['booking_id' => $booking->id]);
     }
 
     // =====================================================================
@@ -466,13 +464,35 @@ class MessagingTest extends TestCase
     // 5. Booking rules: contacts visible, read-only
     // =====================================================================
 
-    public function test_contacts_are_hidden_without_a_booking_and_while_it_is_pending(): void
+    // (Bookings have no "pending" status: F5/F7 create them as Confirmed.
+    // A cancelled booking keeps the contacts hidden.)
+    public function test_contacts_are_hidden_without_a_booking_and_after_it_is_cancelled(): void
     {
         $chat = $this->makeChat('assigned');
         $this->assertFalse($chat->contactsVisible());
 
-        $this->attachBooking($chat, 'pending');
+        $this->attachBooking($chat, 'cancelled');
         $this->assertFalse($chat->contactsVisible());
+    }
+
+    public function test_the_requests_booking_counts_for_the_chat_with_the_booked_provider_only(): void
+    {
+        $chat = $this->makeChat('assigned');
+        $otherProvider = $this->makeProvider();
+        $otherChat = Conversation::create([
+            'service_request_id' => $chat->service_request_id,
+            'customer_id' => $chat->customer_id,
+            'provider_id' => $otherProvider->id,
+        ]);
+
+        // A booking made by F5 (accepted quote) or F7 (booked slot), not linked to any chat yet.
+        Booking::factory()
+            ->for($chat->serviceRequest)
+            ->for(ProviderProfile::firstOrCreate(['user_id' => $chat->provider_id]), 'providerProfile')
+            ->create();
+
+        $this->assertTrue($chat->fresh()->contactsVisible());
+        $this->assertFalse($otherChat->fresh()->contactsVisible());
     }
 
     public function test_contacts_are_visible_once_the_booking_is_confirmed(): void

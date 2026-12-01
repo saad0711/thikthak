@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Enums\ServiceRequestStatus;
 use App\Enums\UserRole;
 use App\Models\Booking;
+use App\Models\Conversation;
 use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\ServiceRequest;
@@ -198,6 +199,23 @@ class ManageBookingTest extends TestCase
         $this->assertSame('2026-12-09 15:00', $booking->scheduled_end->format('Y-m-d H:i'));
         $this->assertSame(BookingStatus::Confirmed, $booking->status);
         $this->assertNotContains('14:00', $this->provider->availableSlots('2026-12-09'));
+    }
+
+    public function test_the_customer_can_message_the_provider_from_the_booking(): void
+    {
+        $serviceRequest = $this->booking->serviceRequest;
+
+        $this->actingAs($this->customer)->get(route('bookings.show', $this->booking))
+            ->assertSee(route('conversations.store', $serviceRequest))
+            ->assertSee('Message Mirpur Plumber');
+
+        $response = $this->actingAs($this->customer)
+            ->post(route('conversations.store', $serviceRequest), ['provider_id' => $this->provider->user_id]);
+
+        $chat = Conversation::sole();
+        $response->assertRedirect(route('conversations.show', $chat));
+        // The booking is confirmed, so F12 shows contact details in this chat.
+        $this->assertTrue($chat->contactsVisible());
     }
 
     public function test_the_request_page_links_to_its_booking(): void

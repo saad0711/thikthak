@@ -121,6 +121,13 @@
                                     <p class="mt-2 rounded bg-stone-50 px-3 py-2 text-xs text-stone-700">{{ $quote->notes }}</p>
                                 @endif
 
+                                {{-- F12: ask this provider a question before deciding. --}}
+                                @include('conversations.partials.start', [
+                                    'providerId' => $quote->providerProfile->user_id,
+                                    'label' => 'Message '.$quote->providerProfile->user->name,
+                                    'class' => 'mt-3',
+                                ])
+
                                 @if ($quote->canBeAccepted())
                                     <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
                                         <form method="POST" action="{{ route('requests.quotes.reject', [$serviceRequest, $quote]) }}"

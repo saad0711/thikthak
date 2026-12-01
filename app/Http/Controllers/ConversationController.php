@@ -64,7 +64,7 @@ class ConversationController extends Controller
         $me = $request->user();
 
         // A provider chats as themselves. A customer chooses the provider.
-        $providerId = $me->role === 'provider' ? $me->id : $request->input('provider_id');
+        $providerId = $me->isProvider() ? $me->id : $request->integer('provider_id');
 
         $conversation = Conversation::firstOrCreate(
             ['service_request_id' => $serviceRequest->id, 'provider_id' => $providerId],

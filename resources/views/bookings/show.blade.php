@@ -85,6 +85,13 @@
                 <p class="text-xs text-stone-500">It's less than {{ \App\Models\Booking::freeCancellationHours() }} hours to the start, so this booking can't be moved any more.</p>
             @endif
 
+            {{-- F12: chat with the provider about this job. --}}
+            @include('conversations.partials.start', [
+                'providerId' => $booking->providerProfile->user_id,
+                'label' => 'Message '.$booking->providerProfile->user->name,
+                'buttonClass' => 'btn-secondary w-full',
+            ])
+
             @if ($booking->canBeCancelled())
                 <form method="POST" action="{{ route('bookings.cancel', $booking) }}" class="card space-y-3"
                       onsubmit="return confirm('Cancel this booking?')">

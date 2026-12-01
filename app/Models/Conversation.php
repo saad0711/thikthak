@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Conversation extends Model
@@ -16,8 +15,8 @@ class Conversation extends Model
     public const CLOSED_REQUEST_STATUSES = ['completed', 'expired', 'cancelled'];
 
     // Booking statuses where the booking is confirmed (contact details become visible).
-    // F7 (Booking) decides the real words. Change them here when F7 is merged.
-    public const CONFIRMED_BOOKING_STATUSES = ['confirmed', 'in_progress', 'completed'];
+    // These are the values of App\Enums\BookingStatus (F5 / F7 / F15).
+    public const CONFIRMED_BOOKING_STATUSES = ['confirmed', 'rescheduled', 'on_the_way', 'arrived', 'in_progress', 'completed'];
 
     // Booking statuses where the booking is over (the chat becomes read-only).
     public const FINISHED_BOOKING_STATUSES = ['completed', 'cancelled'];
@@ -71,16 +70,31 @@ class Conversation extends Model
 
     // ----- Booking rules (class diagram: contactsVisible, isReadOnly) -----
 
-    // The status of the booking this chat continues in (null if there is no booking yet).
-    // F7 will own the Booking model. Reading the status from the table directly
-    // lets F12 work before that model exists. Later you can use $this->booking->status instead.
-    public function bookingStatus(): ?string
+    public function booking(): BelongsTo
     {
-        if ($this->booking_id === null) {
-            return null;
+        return $this->belongsTo(Booking::class);
+    }
+
+    // The booking this chat continues in: the one linked to the chat, or else the
+    // request's booking if it went to this chat's provider (F5 accepted quote or
+    // F7 booked slot). Null if there is no booking yet.
+    public function currentBooking(): ?Booking
+    {
+        if ($this->booking_id !== null) {
+            return $this->booking;
         }
 
-        return DB::table('bookings')->where('id', $this->booking_id)->value('status');
+        $booking = $this->serviceRequest?->booking;
+
+        return $booking !== null && (int) $booking->providerProfile?->user_id === (int) $this->provider_id
+            ? $booking
+            : null;
+    }
+
+    // The status of that booking, e.g. "confirmed" (null if there is no booking yet).
+    public function bookingStatus(): ?string
+    {
+        return $this->currentBooking()?->status->value;
     }
 
     // Contact details (phone, email) are visible only after the booking is confirmed.
@@ -100,7 +114,7 @@ class Conversation extends Model
         }
 
         // No booking yet: the chat closes when the request itself is closed.
-        return in_array($this->serviceRequest->status, self::CLOSED_REQUEST_STATUSES, true);
+        return in_array($this->serviceRequest->status->value, self::CLOSED_REQUEST_STATUSES, true);
     }
 
     // ----- Actions -----

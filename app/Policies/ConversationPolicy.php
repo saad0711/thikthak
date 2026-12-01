@@ -26,14 +26,15 @@ class ConversationPolicy
     // A customer: only about their own request.
     public function create(User $user, ServiceRequest $serviceRequest): bool
     {
-        if (in_array($serviceRequest->status, Conversation::CLOSED_REQUEST_STATUSES, true)) {
+        // status and role are enums, so compare their values / use the User helpers.
+        if (in_array($serviceRequest->status->value, Conversation::CLOSED_REQUEST_STATUSES, true)) {
             return false;
         }
 
-        if ($user->role === 'provider') {
+        if ($user->isProvider()) {
             return true;
         }
 
-        return $user->role === 'customer' && (int) $user->id === (int) $serviceRequest->customer_id;
+        return $user->isCustomer() && (int) $user->id === (int) $serviceRequest->customer_id;
     }
 }

@@ -147,6 +147,9 @@
                     </div>
                 @endif
             @endif
+
+            {{-- F12: ask the customer about the job. --}}
+            @include('conversations.partials.start', ['label' => 'Message the customer', 'buttonClass' => 'btn-secondary w-full'])
         </aside>
     </div>
 @endsection

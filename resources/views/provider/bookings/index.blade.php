@@ -51,6 +51,9 @@
 
                 <p class="mt-3 whitespace-pre-line text-sm text-stone-700">{{ $serviceRequest->description }}</p>
 
+                {{-- F12: chat with the customer about this job. --}}
+                @include('conversations.partials.start', ['label' => 'Message '.$serviceRequest->customer->name, 'class' => 'mt-3'])
+
                 @if ($booking->status === \App\Enums\BookingStatus::Cancelled)
                     <p class="mt-3 text-xs text-stone-500">
                         Cancelled by the {{ $booking->cancelled_by === \App\Enums\UserRole::Provider ? 'provider (you)' : 'customer' }}
