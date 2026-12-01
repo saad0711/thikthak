@@ -6,6 +6,7 @@ namespace App\Enums;
  * Lifecycle of a customer's service request (F4).
  *
  * Open → Quoted → Assigned → Completed, plus Cancelled and Expired.
+ * An Assigned request can also become Cancelled when its booking is cancelled (F7).
  */
 enum ServiceRequestStatus: string
 {
@@ -31,7 +32,7 @@ enum ServiceRequestStatus: string
         return match ($this) {
             self::Open => [self::Quoted, self::Cancelled, self::Expired],
             self::Quoted => [self::Assigned, self::Cancelled, self::Expired],
-            self::Assigned => [self::Completed],
+            self::Assigned => [self::Completed, self::Cancelled],
             self::Completed, self::Cancelled, self::Expired => [],
         };
     }

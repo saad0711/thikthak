@@ -3,7 +3,9 @@
 namespace App\Enums;
 
 /**
- * Booking status values created upon quote acceptance (F5 / F7 / F15).
+ * Status of a booking. F5 (accepted quote) and F7 (booked slot) create bookings
+ * as Confirmed; F7 moves them to Rescheduled when the time changes.
+ * F15 Job Status Tracking uses On the way → Arrived → In progress → Completed.
  */
 enum BookingStatus: string
 {
@@ -28,6 +30,28 @@ enum BookingStatus: string
         };
     }
 
+    /**
+     * Active bookings hold their slot, so nobody else can book it (F7).
+     */
+    public function isActive(): bool
+    {
+        return ! in_array($this, [self::Completed, self::Cancelled], true);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function activeValues(): array
+    {
+        return array_values(array_map(
+            fn (self $status) => $status->value,
+            array_filter(self::cases(), fn (self $status) => $status->isActive()),
+        ));
+    }
+
+    /**
+     * Tailwind classes for the coloured status badge.
+     */
     public function badgeClasses(): string
     {
         return match ($this) {

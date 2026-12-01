@@ -7,7 +7,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <h1 class="page-title">Weekly Schedule Calendar</h1>
-            <p class="mt-1 text-sm text-stone-600">Visual week schedule (Saturday to Friday) with generated booking slots.</p>
+            <p class="mt-1 text-sm text-stone-600">Visual week schedule (Saturday to Friday): booked appointments in purple, free slots in teal.</p>
         </div>
 
         <div class="flex items-center gap-3">
@@ -63,6 +63,15 @@
                     </div>
 
                     <div class="mt-2 flex-1">
+                        {{-- F7: appointments customers booked on this day --}}
+                        @foreach ($day['bookings'] as $booking)
+                            <a href="{{ route('provider.bookings.index') }}" class="mb-1 block rounded border border-violet-200 bg-violet-50 px-2 py-1 text-xs text-violet-900 hover:border-violet-400">
+                                <span class="block font-semibold">Booked {{ $booking->scheduled_start->format('g:i A') }}</span>
+                                <span class="block truncate">{{ $booking->serviceRequest->service->name }}</span>
+                                <span class="block truncate text-violet-700">{{ $booking->serviceRequest->customer->name }}</span>
+                            </a>
+                        @endforeach
+
                         @if($day['is_day_off'])
                             <div class="rounded-lg bg-rose-50 p-2 text-center text-xs font-medium text-rose-700 border border-rose-200">
                                 Day Off

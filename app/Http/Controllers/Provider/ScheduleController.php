@@ -67,9 +67,12 @@ class ScheduleController extends Controller
             $isDayOff = $daysOff->has($dateStr);
             $dayOffReason = $isDayOff ? $daysOff->get($dateStr)->reason : null;
 
+            // F7: booked appointments are busy times, so their slots drop out of the free list.
+            $bookings = $profile->bookingsOn($day)->load(['serviceRequest.service', 'serviceRequest.customer']);
+
             $slots = [];
             if ($wh && ! $isDayOff) {
-                $slots = $this->slotGenerator->generate($profile, $day, []);
+                $slots = $this->slotGenerator->generate($profile, $day, $profile->busyTimesOn($day));
             }
 
             $weekDays[] = [
@@ -82,6 +85,7 @@ class ScheduleController extends Controller
                 'is_day_off' => $isDayOff,
                 'day_off_reason' => $dayOffReason,
                 'slots' => $slots,
+                'bookings' => $bookings,
             ];
         }
 

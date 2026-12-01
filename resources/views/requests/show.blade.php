@@ -173,6 +173,15 @@
                 </dl>
             </section>
 
+            {{-- F7: a request booked straight into a provider's slot links to its booking. --}}
+            @if ($serviceRequest->booking)
+                <section class="card text-sm">
+                    <h2 class="font-semibold">{{ $serviceRequest->request_mode->label() }}</h2>
+                    <p class="mt-1 text-stone-600">{{ $serviceRequest->booking->timeLabel() }}</p>
+                    <a href="{{ route('bookings.show', $serviceRequest->booking) }}" class="link mt-2 inline-block">View the booking</a>
+                </section>
+            @endif
+
             @if ($serviceRequest->isEditable())
                 <a href="{{ route('requests.edit', $serviceRequest) }}" class="btn-secondary w-full">Edit request</a>
             @endif

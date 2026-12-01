@@ -15,9 +15,13 @@ class ServiceRequestStatusTest extends TestCase
         $this->assertFalse(ServiceRequestStatus::Open->canMoveTo(ServiceRequestStatus::Completed));
     }
 
-    public function test_assigned_can_only_be_completed(): void
+    public function test_assigned_can_be_completed_or_cancelled_with_its_booking(): void
     {
-        $this->assertSame([ServiceRequestStatus::Completed], ServiceRequestStatus::Assigned->allowedNext());
+        $this->assertSame(
+            [ServiceRequestStatus::Completed, ServiceRequestStatus::Cancelled],
+            ServiceRequestStatus::Assigned->allowedNext(),
+        );
+        $this->assertFalse(ServiceRequestStatus::Assigned->canMoveTo(ServiceRequestStatus::Open));
     }
 
     public function test_finished_statuses_are_final(): void

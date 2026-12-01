@@ -29,6 +29,21 @@
 
             {{-- F10 will show the average rating here. F17 will show the "Verified" badge here. --}}
         </div>
+
+        {{-- F7: customers book a free slot from here. --}}
+        <div class="ml-auto">
+            @auth
+                @if (auth()->user()->isCustomer())
+                    @if ($profile->acceptsBookings())
+                        <a href="{{ route('bookings.create', $profile) }}" class="btn-primary">Book a slot</a>
+                    @else
+                        <p class="text-sm text-stone-500">Not taking bookings right now.</p>
+                    @endif
+                @endif
+            @else
+                <a href="{{ route('login') }}" class="btn-primary">Log in to book</a>
+            @endauth
+        </div>
     </div>
 
     {{-- About --}}

@@ -42,12 +42,12 @@ The 20 features below follow our revised feature list, which is still waiting fo
 | # | Feature | Sprint | Owner | Status |
 |---|---|---|---|---|
 | F1 | Service Catalog & Search | 1 | Saad | Done (in review) |
-| F2 | Location-Based Provider Discovery | 2 | | Planned |
+| F2 | Location-Based Provider Discovery | 2 | Saad | Done (in review) |
 | F3 | Provider Comparison | 2 | | Planned |
 | F4 | Service Request Posting & Lifecycle | 1 | Saad | Done (in review) |
 | F5 | Quotation & Bidding | 2 | | Planned |
 | F6 | Instant Service Booking | 3 | | Planned |
-| F7 | Appointment Scheduling, Rescheduling & Cancellation | 2 | | Planned |
+| F7 | Appointment Scheduling, Rescheduling & Cancellation | 2 | Saad | Done (in review) |
 | F8 | Online Payments & Digital Receipts | 3 | | Planned |
 | F9 | Promo Codes & Discounts | 4 | | Planned |
 | F10 | Ratings & Reviews | 4 | | Planned |

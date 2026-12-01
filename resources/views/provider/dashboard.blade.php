@@ -6,11 +6,31 @@
     <h1 class="page-title">Hello, {{ $user->name }}</h1>
     <p class="mt-1 text-sm text-stone-600">Provider since {{ $user->created_at->format('F Y') }}.</p>
 
+    {{-- F7: bookings customers made in your free slots. --}}
+    <div class="card mt-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h2 class="font-semibold">Bookings</h2>
+            <p class="mt-1 text-sm text-stone-600">
+                {{ $upcomingBookings }} upcoming {{ Str::plural('booking', $upcomingBookings) }}
+                @if ($nextBooking)
+                    · next: {{ $nextBooking->scheduled_start->format('D, j M \a\t g:i a') }}
+                @endif
+                · reliability {{ rtrim(rtrim(number_format($reliability, 1), '0'), '.') }}%
+            </p>
+        </div>
+        <a href="{{ route('provider.bookings.index') }}" class="btn-primary text-xs">See bookings</a>
+    </div>
+
     <div class="mt-6 grid gap-4 md:grid-cols-3">
         <div class="card">
             <h2 class="font-semibold">Profile &amp; portfolio</h2>
             <p class="mt-1 text-sm text-stone-600">Your services, prices, service area, certifications and past work.</p>
-            <p class="mt-3 text-xs font-medium uppercase tracking-wide text-amber-700">Coming soon</p>
+            <div class="mt-4 flex items-center gap-3">
+                <a href="{{ route('provider.profile.edit') }}" class="btn-primary text-xs">Edit profile</a>
+                @if ($profile)
+                    <a href="{{ route('providers.show', $profile) }}" class="link text-xs">View public page</a>
+                @endif
+            </div>
         </div>
         <div class="card">
             <h2 class="font-semibold">Availability</h2>

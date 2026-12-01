@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
             AvailabilitySeeder::class,
             ProviderProfileSeeder::class,
             QuotationSeeder::class,
+            DemoProvidersSeeder::class,
+            BookingSeeder::class,
         ]);
     }
 }

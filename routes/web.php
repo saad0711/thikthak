@@ -10,10 +10,12 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\Customer\BookingController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\Customer\QuotationController as CustomerQuotationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Provider\AvailabilityController;
+use App\Http\Controllers\Provider\BookingController as ProviderBookingController;
 use App\Http\Controllers\Provider\DashboardController as ProviderDashboardController;
 use App\Http\Controllers\Provider\DayOffController;
 use App\Http\Controllers\Provider\JobBoardController;
@@ -23,6 +25,7 @@ use App\Http\Controllers\Provider\ScheduleController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\CertificationController;
 use App\Http\Controllers\PortfolioItemController;
+use App\Http\Controllers\ProviderDiscoveryController;
 use App\Http\Controllers\ProviderProfileController;
 use App\Http\Controllers\ProviderServiceController;
 use App\Http\Controllers\ServiceAreaController;
@@ -39,6 +42,8 @@ use App\Http\Controllers\MessageController;
 Route::get('/', [CatalogController::class, 'index'])->name('home');
 Route::get('/services', [CatalogController::class, 'search'])->name('catalog.search');
 Route::get('/categories/{category:slug}', [CatalogController::class, 'category'])->name('catalog.category');
+// F2: Location-based provider discovery (list and map)
+Route::get('/providers', [ProviderDiscoveryController::class, 'index'])->name('providers.index');
 // F13: Public provider profile
 Route::get('/providers/{providerProfile}', [ProviderProfileController::class, 'show'])
     ->name('providers.show');
@@ -104,6 +109,16 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         // F5: Customer reviews, accepts or rejects quotations
         Route::post('/requests/{serviceRequest}/quotes/{quotation}/accept', [CustomerQuotationController::class, 'accept'])->name('requests.quotes.accept');
         Route::post('/requests/{serviceRequest}/quotes/{quotation}/reject', [CustomerQuotationController::class, 'reject'])->name('requests.quotes.reject');
+
+        // F7: Appointment scheduling, rescheduling and cancellation
+        Route::get('/providers/{providerProfile}/book', [BookingController::class, 'create'])->name('bookings.create');
+        Route::post('/providers/{providerProfile}/book', [BookingController::class, 'store'])->name('bookings.store');
+        Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+        Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
+        Route::get('/bookings/{booking}/reschedule', [BookingController::class, 'edit'])->name('bookings.edit');
+        Route::patch('/bookings/{booking}/reschedule', [BookingController::class, 'update'])->name('bookings.update');
+        Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+        Route::get('/bookings/{booking}/book-again', [BookingController::class, 'again'])->name('bookings.again');
     });
 
     // Providers: F13, F14 and F17 add their pages here
@@ -118,6 +133,10 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('/days-off', [DayOffController::class, 'index'])->name('days-off.index');
         Route::post('/days-off', [DayOffController::class, 'store'])->name('days-off.store');
         Route::delete('/days-off/{dayOff}', [DayOffController::class, 'destroy'])->name('days-off.destroy');
+
+        // F7: bookings customers made in this provider's slots
+        Route::get('/bookings', [ProviderBookingController::class, 'index'])->name('bookings.index');
+        Route::post('/bookings/{booking}/cancel', [ProviderBookingController::class, 'cancel'])->name('bookings.cancel');
 
         // F13: Professional Profile & Portfolio
         Route::get('/profile', [ProviderProfileController::class, 'edit'])->name('profile.edit');

@@ -1,0 +1,468 @@
+---
+title: ThikThak class diagram
+---
+classDiagram
+  direction LR
+  %% Drawn with the CSE 470 notation only:
+  %% association (named, with a direction triangle), aggregation, composition and generalization.
+  %% No dependency or reflexive relationships. Attributes use primitive types only.
+  %% Every association label reads from the first class to the second.
+
+  %% ============ Users (add-ons) ============
+  class User {
+    <<abstract>>
+    # id: Integer
+    # name: String
+    # email: String
+    # phone: String
+    # password: String
+    # area: String
+    # address: String
+    # avatarPath: String
+    # isActive: Boolean
+    # emailVerifiedAt: Date
+    # createdAt: Date
+    + login(email: String, password: String) Boolean
+    + logout()
+    + resetPassword(email: String)
+    + updateAccount(name: String, phone: String)
+    + deactivate(password: String)
+  }
+  class Customer {
+    + findProviders(latitude: Double, longitude: Double) String
+    + postRequest() ServiceRequest
+    + bookSlot(provider: Provider, start: Date) Booking
+    + compareProviders() String
+    + acceptQuote(quote: Quotation) Booking
+    + writeReview(booking: Booking) Review
+  }
+  class Provider {
+    - bio: String
+    - photoPath: String
+    - yearsExperience: Integer
+    - areaName: String
+    - latitude: Double
+    - longitude: Double
+    - radiusKm: Integer
+    - isOnline: Boolean
+    - slotMinutes: Integer
+    / averageRating: Float
+    / completedJobs: Integer
+    / acceptanceRate: Float
+    / responseSeconds: Float
+    / reliabilityScore: Float
+    / workload: Integer
+    / isVerified: Boolean
+    / pendingBalance: Double
+    / availableBalance: Double
+    + completeness() Integer
+    + canGoOnline() Boolean
+    + setOnline(online: Boolean)
+    + distanceTo(latitude: Double, longitude: Double) Double
+    + covers(latitude: Double, longitude: Double) Boolean
+    + availableSlots(date: Date) String
+    + submitQuote(request: ServiceRequest) Quotation
+    + requestPayout(amount: Double) PayoutRequest
+  }
+  class Administrator {
+    + manageCatalog()
+    + reviewVerification(request: VerificationRequest)
+    + approvePayout(payout: PayoutRequest)
+    + resolveDispute(dispute: Dispute)
+    + resolveReport(report: ReviewReport)
+    + moderateUser(user: User, action: String, reason: String)
+    + createPromoCode() PromoCode
+    + setMatchingWeights()
+    + viewAnalytics(from: Date, to: Date) String
+  }
+
+  %% ============ Catalog and provider profile (F1, F13, F14) ============
+  class ServiceCategory {
+    - id: Integer
+    - name: String
+    - slug: String
+    - description: String
+    - icon: String
+    - isActive: Boolean
+    - sortOrder: Integer
+    + canBeDeleted() Boolean
+  }
+  class Service {
+    - id: Integer
+    - name: String
+    - slug: String
+    - description: String
+    - priceMin: Double
+    - priceMax: Double
+    - isActive: Boolean
+    - sortOrder: Integer
+    + priceRangeLabel() String
+    + canBeDeleted() Boolean
+  }
+  class ProviderService {
+    - price: Double
+    - priceUnit: String
+    + updatePrice(amount: Double)
+  }
+  class Certification {
+    - id: Integer
+    - title: String
+    - issuer: String
+    - year: Integer
+    - filePath: String
+  }
+  class PortfolioItem {
+    - id: Integer
+    - imagePath: String
+    - caption: String
+    - sortOrder: Integer
+  }
+  class WorkingHour {
+    - id: Integer
+    - dayOfWeek: Integer
+    - startTime: String
+    - endTime: String
+  }
+  class DayOff {
+    - id: Integer
+    - date: Date
+    - reason: String
+  }
+
+  %% ============ Requests, quotes and bookings (F4, F5, F6, F7, F15, F18) ============
+  class ServiceRequest {
+    - id: Integer
+    - title: String
+    - description: String
+    - budgetMin: Double
+    - budgetMax: Double
+    - deadline: Date
+    - areaName: String
+    - latitude: Double
+    - longitude: Double
+    - requestMode: String
+    - status: String
+    - cancelledAt: Date
+    - cancelReason: String
+    + isEditable() Boolean
+    + canBeCancelled() Boolean
+    + transitionTo(status: String)
+    + cancel(reason: String)
+    + dispatchNearbyProviders()
+    + retryDispatch()
+  }
+  class ServiceRequestPhoto {
+    - id: Integer
+    - path: String
+    - sortOrder: Integer
+  }
+  class Quotation {
+    - id: Integer
+    - status: String
+    - durationHours: Double
+    - validUntil: Date
+    - submittedAt: Date
+    / total: Double
+    + submit()
+    + revise()
+    + withdraw()
+    + accept() Booking
+    + reject()
+  }
+  class QuoteItem {
+    - id: Integer
+    - type: String
+    - description: String
+    - quantity: Double
+    - unitPrice: Double
+    / subtotal: Double
+  }
+  class DispatchOffer {
+    - id: Integer
+    - attemptNumber: Integer
+    - matchScore: Float
+    - rank: Integer
+    - status: String
+    - sentAt: Date
+    - expiresAt: Date
+    - respondedAt: Date
+    + accept() Booking
+    + decline()
+    + expire()
+  }
+  class MatchingWeights {
+    - distanceWeight: Float
+    - ratingWeight: Float
+    - acceptanceWeight: Float
+    - responseWeight: Float
+    - reliabilityWeight: Float
+    - workloadWeight: Float
+    - updatedAt: Date
+    + score(provider: Provider, request: ServiceRequest) Float
+    + breakdown(provider: Provider, request: ServiceRequest) String
+  }
+  class Booking {
+    - id: Integer
+    - scheduledStart: Date
+    - scheduledEnd: Date
+    - agreedPrice: Double
+    - discount: Double
+    - status: String
+    - startCodeHash: String
+    - cancelledAt: Date
+    - cancelledBy: String
+    - cancelReason: String
+    - isLateCancellation: Boolean
+    / payable: Double
+    + confirm()
+    + canBeRescheduled() Boolean
+    + canBeCancelled() Boolean
+    + reschedule(start: Date)
+    + cancel(reason: String)
+    + start(code: String) Boolean
+    + complete()
+    + autoConfirm()
+    + bookAgain() ServiceRequest
+  }
+  class JobStatusUpdate {
+    - id: Integer
+    - status: String
+    - occurredAt: Date
+    - note: String
+  }
+
+  %% ============ Money (F8, F9, F16) ============
+  class Payment {
+    - id: Integer
+    - method: String
+    - status: String
+    - amount: Double
+    - commission: Double
+    - transactionReference: String
+    - settledAt: Date
+    - receiptPath: String
+    + initiate()
+    + confirmCash()
+    + generateReceipt() String
+  }
+  class Refund {
+    - id: Integer
+    - amount: Double
+    - commissionReversal: Double
+    - status: String
+    - reason: String
+    - processedAt: Date
+    + process()
+  }
+  class PromoCode {
+    - code: String
+    - discountType: String
+    - discountValue: Double
+    - minSpend: Double
+    - maxDiscount: Double
+    - validFrom: Date
+    - validUntil: Date
+    - totalUsageLimit: Integer
+    - perUserLimit: Integer
+    + isValid(booking: Booking) Boolean
+    + rejectionReason(booking: Booking) String
+    + calculateDiscount(booking: Booking) Double
+  }
+  class PayoutRequest {
+    - id: Integer
+    - amount: Double
+    - bkashNumber: String
+    - status: String
+    - requestedAt: Date
+    - processedAt: Date
+    + submit()
+    + approve()
+    + reject(reason: String)
+    + markPaid()
+  }
+
+  %% ============ Communication and reviews (F10, F11, F12) ============
+  class Conversation {
+    - id: Integer
+    - createdAt: Date
+    + send(text: String, attachment: String) Message
+    + contactsVisible() Boolean
+    + isReadOnly() Boolean
+  }
+  class Message {
+    - id: Integer
+    - body: String
+    - attachmentPath: String
+    - sentAt: Date
+    - readAt: Date
+    + markRead()
+  }
+  class Notification {
+    - id: Integer
+    - eventType: String
+    - body: String
+    - channel: String
+    - sentAt: Date
+    - readAt: Date
+    + deliver()
+    + markRead()
+  }
+  class NotificationPreference {
+    - id: Integer
+    - channel: String
+    - enabled: Boolean
+    + setEnabled(value: Boolean)
+  }
+  class Review {
+    - id: Integer
+    - qualityScore: Integer
+    - punctualityScore: Integer
+    - valueScore: Integer
+    - comment: String
+    - providerReply: String
+    - repliedAt: Date
+    - moderationStatus: String
+    - createdAt: Date
+    / overallScore: Float
+    + submit()
+    + reply(text: String)
+    + report(reason: String) ReviewReport
+  }
+  class ReviewPhoto {
+    - id: Integer
+    - path: String
+  }
+  class ReviewReport {
+    - id: Integer
+    - reason: String
+    - status: String
+    - resolution: String
+    - createdAt: Date
+    + submit()
+    + resolve(action: String)
+  }
+
+  %% ============ Trust and administration (F17, F19, F20) ============
+  class VerificationRequest {
+    - id: Integer
+    - nidNumber: String
+    - status: String
+    - submittedAt: Date
+    - reviewedAt: Date
+    - rejectionReason: String
+    + submit()
+    + approve()
+    + reject(reason: String)
+  }
+  class VerificationDocument {
+    - id: Integer
+    - documentType: String
+    - filePath: String
+  }
+  class Dispute {
+    - id: Integer
+    - reason: String
+    - status: String
+    - openedAt: Date
+    - resolvedAt: Date
+    - resolutionAction: String
+    - resolutionReason: String
+    + submit()
+    + addEvidence(filePath: String)
+    + resolve(action: String)
+  }
+  class DisputeEvidence {
+    - id: Integer
+    - filePath: String
+    - description: String
+    - uploadedAt: Date
+  }
+  class ModerationAction {
+    - id: Integer
+    - action: String
+    - reason: String
+    - createdAt: Date
+  }
+
+  %% ============ Generalization ============
+  User <|-- Customer
+  User <|-- Provider
+  User <|-- Administrator
+
+  %% ============ Composition (whole first) ============
+  User "1" *-- "0..*" NotificationPreference : sets
+  Provider "1" *-- "0..*" ProviderService : offers
+  Provider "1" *-- "0..*" Certification : holds
+  Provider "1" *-- "0..12" PortfolioItem : shows
+  Provider "1" *-- "0..7" WorkingHour : sets
+  Provider "1" *-- "0..*" DayOff : takes
+  ServiceRequest "1" *-- "0..5" ServiceRequestPhoto : includes
+  Quotation "1" *-- "1..*" QuoteItem : itemizes
+  Booking "1" *-- "0..*" JobStatusUpdate : records
+  Conversation "1" *-- "0..*" Message : contains
+  Review "1" *-- "0..*" ReviewPhoto : has
+  VerificationRequest "1" *-- "1..*" VerificationDocument : contains
+  Dispute "1" *-- "0..*" DisputeEvidence : has
+
+  %% ============ Aggregation (whole first) ============
+  ServiceCategory "1" o-- "0..*" Service : groups
+
+  %% ============ Associations (label reads first class to second) ============
+  ProviderService "0..*" -- "1" Service : prices
+  Customer "1" -- "0..*" ServiceRequest : posts
+  ServiceRequest "0..*" -- "1" Service : is for
+  Provider "1" -- "0..*" Quotation : submits
+  Quotation "0..*" -- "1" ServiceRequest : answers
+  ServiceRequest "1" -- "0..*" DispatchOffer : triggers
+  DispatchOffer "0..*" -- "1" Provider : is sent to
+  DispatchOffer "0..*" -- "1" MatchingWeights : is ranked by
+  ServiceRequest "1" -- "0..1" Booking : results in
+  Quotation "0..1" -- "0..1" Booking : becomes
+  DispatchOffer "0..1" -- "0..1" Booking : becomes
+  Provider "1" -- "0..*" Booking : fulfils
+  Booking "1" -- "0..*" Payment : is paid by
+  Payment "1" -- "0..*" Refund : is refunded by
+  PromoCode "0..1" -- "0..*" Booking : discounts
+  PromoCode "0..*" -- "0..*" ServiceCategory : is limited to
+  Provider "1" -- "0..*" PayoutRequest : requests
+  ServiceRequest "1" -- "0..*" Conversation : is discussed in
+  Booking "0..1" -- "0..1" Conversation : continues in
+  Customer "1" -- "0..*" Conversation : chats in
+  Provider "1" -- "0..*" Conversation : chats in
+  User "1" -- "0..*" Message : sends
+  User "1" -- "0..*" Notification : receives
+  Booking "1" -- "0..1" Review : receives
+  User "1" -- "0..*" ReviewReport : files
+  ReviewReport "0..*" -- "1" Review : reports
+  Provider "1" -- "0..*" VerificationRequest : submits
+  User "1" -- "0..*" Dispute : raises
+  Dispute "0..*" -- "1" Booking : is about
+  Dispute "0..1" -- "0..*" Refund : leads to
+  Administrator "1" -- "0..*" ServiceCategory : manages
+  Administrator "0..1" -- "0..*" VerificationRequest : reviews
+  Administrator "0..1" -- "0..*" PayoutRequest : approves
+  Administrator "0..1" -- "0..*" Dispute : resolves
+  Administrator "0..1" -- "0..*" ReviewReport : resolves
+  Administrator "1" -- "0..*" PromoCode : creates
+  Administrator "1" -- "0..*" MatchingWeights : sets
+  Administrator "1" -- "0..*" ModerationAction : performs
+  ModerationAction "0..*" -- "1" User : targets
+
+  %% ============ Colours by area; a thick border means it already exists in the code ============
+  classDef account fill:#eef1f4,stroke:#5b616b,color:#1d2127
+  classDef accountBuilt fill:#eef1f4,stroke:#1d2127,stroke-width:3px,color:#1d2127
+  classDef providerBuilt fill:#e7f3f1,stroke:#0b5c55,stroke-width:3px,color:#1d2127
+  classDef bookingBuilt fill:#e8f0fb,stroke:#1d4479,stroke-width:3px,color:#1d2127
+  classDef booking fill:#e8f0fb,stroke:#2c5d9b,color:#1d2127
+  classDef money fill:#fdf3e1,stroke:#8a5300,color:#1d2127
+  classDef talk fill:#f1edfb,stroke:#5b3e96,color:#1d2127
+  classDef trust fill:#fbecec,stroke:#9b2c2c,color:#1d2127
+
+  cssClass "User,Customer,Provider,Administrator" accountBuilt
+  cssClass "NotificationPreference" account
+  cssClass "ServiceCategory,Service,ProviderService,Certification,PortfolioItem,WorkingHour,DayOff" providerBuilt
+  cssClass "ServiceRequest,ServiceRequestPhoto,Booking" bookingBuilt
+  cssClass "Quotation,QuoteItem,DispatchOffer,MatchingWeights,JobStatusUpdate" booking
+  cssClass "Payment,Refund,PromoCode,PayoutRequest" money
+  cssClass "Conversation,Message,Notification,Review,ReviewPhoto,ReviewReport" talk
+  cssClass "VerificationRequest,VerificationDocument,Dispute,DisputeEvidence,ModerationAction" trust

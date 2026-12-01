@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ServiceRequestMode;
 use App\Enums\ServiceRequestStatus;
 use App\Exceptions\InvalidStatusTransition;
 use App\Support\Money;
@@ -35,6 +36,7 @@ class ServiceRequest extends Model
      */
     protected $attributes = [
         'status' => 'open',
+        'request_mode' => 'quote',
     ];
 
     protected function casts(): array
@@ -46,6 +48,7 @@ class ServiceRequest extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'status' => ServiceRequestStatus::class,
+            'request_mode' => ServiceRequestMode::class,
             'cancelled_at' => 'datetime',
         ];
     }
@@ -100,13 +103,22 @@ class ServiceRequest extends Model
     }
 
     /**
-     * The resulting booking once a quotation is accepted (F5).
+     * The resulting booking, at most one: from an accepted quotation (F5) or a
+     * slot booked directly (F7).
      *
      * @return HasOne<Booking, $this>
      */
     public function booking(): HasOne
     {
         return $this->hasOne(Booking::class);
+    }
+
+    /**
+     * Booked straight into a provider's slot (F7), rather than posted for quotes.
+     */
+    public function isDirect(): bool
+    {
+        return $this->request_mode === ServiceRequestMode::Direct;
     }
 
     /**

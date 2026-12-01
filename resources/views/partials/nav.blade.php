@@ -10,16 +10,21 @@
 
         <div class="flex flex-1 flex-wrap items-center gap-x-5 gap-y-1 text-sm">
             <a href="{{ route('catalog.search') }}" class="{{ $navLink('catalog.*') }}">Services</a>
+            @if (! auth()->user()?->isProvider() && ! auth()->user()?->isAdmin())
+                <a href="{{ route('providers.index') }}" class="{{ $navLink('providers.index') }}">Find providers</a>
+            @endif
 
             @auth
                 @if (auth()->user()->isCustomer())
                     <a href="{{ route('customer.dashboard') }}" class="{{ $navLink('customer.dashboard') }}">Dashboard</a>
+                    <a href="{{ route('bookings.index') }}" class="{{ $navLink('bookings.*') }}">My bookings</a>
                     <a href="{{ route('requests.index') }}" class="{{ $navLink('requests.index') }}">My requests</a>
                     <a href="{{ route('requests.create') }}" class="{{ $navLink('requests.create') }}">Post a request</a>
                 @elseif (auth()->user()->isProvider())
                     <a href="{{ route('provider.dashboard') }}" class="{{ $navLink('provider.dashboard') }}">Dashboard</a>
                     <a href="{{ route('provider.jobs.index') }}" class="{{ $navLink('provider.jobs.*') }}">Job board</a>
                     <a href="{{ route('provider.quotations.index') }}" class="{{ $navLink('provider.quotations.*') }}">My quotes</a>
+                    <a href="{{ route('provider.bookings.index') }}" class="{{ $navLink('provider.bookings.*') }}">Bookings</a>
                     <a href="{{ route('provider.schedule.week') }}" class="{{ $navLink('provider.schedule.*') }}">Schedule</a>
                     <a href="{{ route('provider.availability.edit') }}" class="{{ $navLink('provider.availability.*') }}">Availability</a>
                     <a href="{{ route('provider.days-off.index') }}" class="{{ $navLink('provider.days-off.*') }}">Days off</a>

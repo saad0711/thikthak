@@ -45,4 +45,33 @@ return [
         'max_deadline_days' => 60,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Provider discovery (F2)
+    |--------------------------------------------------------------------------
+    */
+
+    'discovery' => [
+        'per_page' => 10,
+        // Map pins are rounded to this many decimal places (2 ≈ 1 km), so a
+        // provider's exact location stays private, as F13 promises.
+        'map_pin_decimals' => 2,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Booking rules (F7)
+    |--------------------------------------------------------------------------
+    */
+
+    'bookings' => [
+        // Cancelling is free up to this many hours before the start; later
+        // cancellations are flagged. Rescheduling closes at the same point.
+        'free_cancellation_hours' => 24,
+        // How far ahead a customer can book.
+        'max_days_ahead' => 30,
+        // How many days the "pick a day" strip shows.
+        'day_strip_days' => 14,
+    ],
+
 ];

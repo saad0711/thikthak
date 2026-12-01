@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasAvailability;
+use App\Models\Concerns\HasBookings;
+use App\Models\Concerns\HasDiscovery;
 use App\Models\Concerns\HasF13ProviderProfile;
 use App\Models\Concerns\HasQuotations;
 use Database\Factories\ProviderProfileFactory;
@@ -11,14 +13,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Shared provider-only record. F13 adds profile/portfolio behaviour through
- * HasF13ProviderProfile, F14 adds availability through HasAvailability, and
- * F5 adds quotations/bookings through HasQuotations.
+ * Shared provider-only record. Each feature adds its behaviour through its own trait:
+ * F13 HasF13ProviderProfile (profile, portfolio), F14 HasAvailability (working hours),
+ * F5 HasQuotations (quotations, bookings relation, verified check),
+ * F2 HasDiscovery (distance, who can be found) and F7 HasBookings (free slots,
+ * reliability).
  */
 class ProviderProfile extends Model
 {
     /** @use HasFactory<ProviderProfileFactory> */
-    use HasAvailability, HasF13ProviderProfile, HasFactory, HasQuotations;
+    use HasAvailability, HasBookings, HasDiscovery, HasF13ProviderProfile, HasFactory, HasQuotations;
 
     public const MAX_PORTFOLIO_ITEMS = 12;
 

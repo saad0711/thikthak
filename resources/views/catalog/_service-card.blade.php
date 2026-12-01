@@ -1,4 +1,4 @@
-{{-- One service in the catalog (F1), with a shortcut into posting a request (F4). --}}
+{{-- One service in the catalog (F1), with shortcuts into finding providers (F2) and posting a request (F4). --}}
 <article class="card flex flex-col p-5">
     <p class="text-xs font-medium uppercase tracking-wide text-teal-700">{{ $service->category->name }}</p>
     <h3 class="mt-1 font-semibold text-stone-900">{{ $service->name }}</h3>
@@ -15,4 +15,7 @@
             @endif
         @endguest
     </div>
+    @if (! auth()->user()?->isProvider() && ! auth()->user()?->isAdmin())
+        <a href="{{ route('providers.index', ['service' => $service->id]) }}" class="link mt-3 text-sm">Find providers near you</a>
+    @endif
 </article>
