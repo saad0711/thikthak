@@ -32,6 +32,7 @@
                     <a href="{{ route('admin.dashboard') }}" class="{{ $navLink('admin.dashboard') }}">Dashboard</a>
                     <a href="{{ route('admin.categories.index') }}" class="{{ $navLink('admin.categories.*') }}">Categories</a>
                     <a href="{{ route('admin.services.index') }}" class="{{ $navLink('admin.services.*') }}">Services list</a>
+                    <a href="{{ route('admin.verifications.index') }}" class="{{ $navLink('admin.verifications.*') }}">Verifications</a>
                 @endif
             <a href="{{ route('conversations.index') }}" class="{{ $navLink('conversations.*') }}">Messages</a>
             @endauth

@@ -39,5 +39,6 @@
     <div class="mt-6 flex flex-wrap gap-3">
         <a href="{{ route('admin.categories.create') }}" class="btn-primary">Add a category</a>
         <a href="{{ route('admin.services.create') }}" class="btn-secondary">Add a service</a>
+        <a href="{{ route('admin.verifications.index') }}" class="btn-secondary">Review provider verifications</a>
     </div>
 @endsection

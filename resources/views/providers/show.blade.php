@@ -27,7 +27,8 @@
                 <p class="text-gray-700">Works in {{ $profile->area_name }}, within {{ $profile->radius_km }} km</p>
             @endif
 
-            {{-- F10 will show the average rating here. F17 will show the "Verified" badge here. --}}
+            {{-- F17: verified badge. F10 will show the average rating here. --}}
+            <div class="mt-2"><x-verified-badge :profile="$profile" /></div>
         </div>
 
         {{-- F7: customers book a free slot from here. --}}

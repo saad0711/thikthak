@@ -18,8 +18,8 @@ trait HasDiscovery
     /**
      * Business rule: only verified, active providers with a service area can be found.
      *
-     * The verified() scope and isVerified() read `verified_at` (F5's HasQuotations
-     * trait; F17 sets the date when an admin approves the provider's NID).
+     * The verified() scope and isVerified() come from F17's HasVerification trait;
+     * `verified_at` is set when an admin approves the provider's NID.
      */
     #[Scope]
     protected function discoverable(Builder $query): void

@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
 use App\Http\Controllers\Admin\ServiceController;
+use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Provider\JobBoardController;
 use App\Http\Controllers\Provider\OnlineStatusController;
 use App\Http\Controllers\Provider\QuotationController as ProviderQuotationController;
 use App\Http\Controllers\Provider\ScheduleController;
+use App\Http\Controllers\Provider\VerificationController as ProviderVerificationController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\CertificationController;
 use App\Http\Controllers\PortfolioItemController;
@@ -29,6 +31,7 @@ use App\Http\Controllers\ProviderDiscoveryController;
 use App\Http\Controllers\ProviderProfileController;
 use App\Http\Controllers\ProviderServiceController;
 use App\Http\Controllers\ServiceAreaController;
+use App\Http\Controllers\VerificationDocumentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\MessageController;
@@ -167,6 +170,10 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
             Route::get('/quotations/{quotation}/edit', [ProviderQuotationController::class, 'edit'])->name('quotations.edit');
             Route::put('/quotations/{quotation}', [ProviderQuotationController::class, 'update'])->name('quotations.update');
         });
+
+        // F17: Provider verification (NID upload)
+        Route::get('/verification', [ProviderVerificationController::class, 'show'])->name('verification.show');
+        Route::post('/verification', [ProviderVerificationController::class, 'store'])->name('verification.store');
     });
 
     // Admins: dashboard and F1 catalog management
@@ -174,11 +181,22 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
         Route::resource('categories', ServiceCategoryController::class)->except('show');
         Route::resource('services', ServiceController::class)->except('show');
+
+        // F17: Verification queue
+        Route::get('/verifications', [AdminVerificationController::class, 'index'])->name('verifications.index');
+        Route::get('/verifications/{verificationRequest}', [AdminVerificationController::class, 'show'])->name('verifications.show');
+        Route::post('/verifications/{verificationRequest}/approve', [AdminVerificationController::class, 'approve'])->name('verifications.approve');
+        Route::post('/verifications/{verificationRequest}/reject', [AdminVerificationController::class, 'reject'])->name('verifications.reject');
     });
+
+    // F17: NID files, for the admin and the provider who uploaded them
+    Route::get('/verification-documents/{verificationRequest}/{document}', [VerificationDocumentController::class, 'show'])
+        ->name('verification-documents.show');
 });
 
 // ---------- F12: In-App Messaging ----------
-Route::middleware('auth')->group(function () {
+// Same rules as the rest of the app: logged in, active and email verified.
+Route::middleware(['auth', 'active', 'verified'])->group(function () {
     // Inbox and one chat
     Route::get('/messages', [ConversationController::class, 'index'])->name('conversations.index');
     Route::get('/messages/{conversation}', [ConversationController::class, 'show'])->name('conversations.show');
