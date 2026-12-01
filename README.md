@@ -45,19 +45,19 @@ The 20 features below follow our revised feature list, which is still waiting fo
 | F2 | Location-Based Provider Discovery | 2 | Saad | Done (in review) |
 | F3 | Provider Comparison | 2 | | Planned |
 | F4 | Service Request Posting & Lifecycle | 1 | Saad | Done (in review) |
-| F5 | Quotation & Bidding | 2 | | Planned |
+| F5 | Quotation & Bidding | 2 | Rubaiyat | Done (in review) |
 | F6 | Instant Service Booking | 3 | | Planned |
 | F7 | Appointment Scheduling, Rescheduling & Cancellation | 2 | Saad | Done (in review) |
 | F8 | Online Payments & Digital Receipts | 3 | | Planned |
 | F9 | Promo Codes & Discounts | 4 | | Planned |
 | F10 | Ratings & Reviews | 4 | | Planned |
 | F11 | Real-Time Notification Center | 3 | | Planned |
-| F12 | In-App Messaging | 2 | | Planned |
-| F13 | Professional Profile & Portfolio | 1 | Farhaan | In progress |
-| F14 | Availability & Schedule Management | 1 | Rubaiyat | In progress |
+| F12 | In-App Messaging | 2 | Farhaan | Done (in review) |
+| F13 | Professional Profile & Portfolio | 1 | Farhaan | Done (in review) |
+| F14 | Availability & Schedule Management | 1 | Rubaiyat | Done (in review) |
 | F15 | Job Status Tracking | 3 | | Planned |
 | F16 | Earnings & Payout Management | 4 | | Planned |
-| F17 | Provider Verification (KYC) | 1 | Raisa | In progress |
+| F17 | Provider Verification (KYC) | 1 | Raisa | Done (in review) |
 | F18 | Smart Matching & Dispatch Engine | 3 | | Planned |
 | F19 | Dispute & Complaint Resolution | 4 | | Planned |
 | F20 | Admin Analytics & User Moderation | 4 | | Planned |
