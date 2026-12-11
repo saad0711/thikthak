@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\ProviderProfile;
+use App\Models\Quotation;
+use App\Models\ServiceRequestProviderResponse;
 use App\Policies\AvailabilityPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -27,6 +29,16 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(ProviderProfile::class, AvailabilityPolicy::class);
+
+        // F3 response time: a provider's first quote on a posted job (F5) is their
+        // response to that job.
+        Quotation::created(function (Quotation $quotation) {
+            ServiceRequestProviderResponse::record(
+                $quotation->service_request_id,
+                $quotation->provider_profile_id,
+                $quotation->serviceRequest->created_at,
+            );
+        });
 
         // Login attempts: 5 per minute for each email + IP pair. The 6th gets HTTP 429.
         RateLimiter::for('login', function (Request $request) {

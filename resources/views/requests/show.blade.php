@@ -59,6 +59,14 @@
             <section class="card">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="font-semibold">Quotations Received ({{ $serviceRequest->quotations->count() }})</h2>
+
+                    {{-- F3: compare the providers who quoted (up to 4, newest quotes first). --}}
+                    @php($quotedProviders = $serviceRequest->quotations->sortByDesc('id')->pluck('provider_profile_id')->unique()->take(\App\Http\Controllers\ProviderComparisonController::MAX))
+                    @if ($quotedProviders->count() >= \App\Http\Controllers\ProviderComparisonController::MIN)
+                        <a href="{{ route('providers.compare', ['providers' => $quotedProviders->implode(','), 'request' => $serviceRequest->id]) }}" class="btn-secondary text-xs">
+                            Compare {{ $quotedProviders->count() === $serviceRequest->quotations->pluck('provider_profile_id')->unique()->count() ? 'these' : 'the latest '.$quotedProviders->count() }} providers
+                        </a>
+                    @endif
                 </div>
 
                 @if ($serviceRequest->quotations->isEmpty())
