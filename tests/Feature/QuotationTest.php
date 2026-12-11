@@ -156,6 +156,12 @@ class QuotationTest extends TestCase
         $this->assertCount(3, $quotation->items);
         // 1*800 + 2*200 + 1*100 = 1300
         $this->assertEquals(1300.0, $quotation->total());
+
+        // F11: the customer is told a quotation has arrived.
+        $this->assertDatabaseHas('app_notifications', [
+            'user_id' => $this->customer->id,
+            'event_type' => 'quotation.received',
+        ]);
     }
 
     public function test_quotation_validation_rejects_invalid_inputs(): void

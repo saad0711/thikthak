@@ -58,6 +58,13 @@ class QuotationController extends Controller
             $request->validated('items'),
         );
 
+        // F11: tell the customer a new quotation has arrived.
+        app(NotificationDispatcher::class)->send(
+            $serviceRequest->customer,
+            'quotation.received',
+            'A provider has submitted a quotation for your service request.'
+        );
+
         return redirect()
             ->route('provider.jobs.show', $serviceRequest)
             ->with('status', "Quotation submitted ({$quotation->totalLabel()}). The customer can now review your bid.");
@@ -79,11 +86,6 @@ class QuotationController extends Controller
         $quotation = $quotation->revise(
             $request->safe()->only(['duration_hours', 'valid_until', 'notes']),
             $request->validated('items'),
-        );
-        app(NotificationDispatcher::class)->send(
-            $serviceRequest->customer,
-            'quotation.received',
-            'A provider has submitted a quotation for your service request.'
         );
 
         return redirect()
