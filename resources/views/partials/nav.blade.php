@@ -43,6 +43,23 @@
                     <a href="{{ route('admin.payments.index') }}" class="{{ $navLink('admin.payments.*') }}">Payments</a>
                 @endif
             <a href="{{ route('conversations.index') }}" class="{{ $navLink('conversations.*') }}">Messages</a>
+            
+            {{-- F11: Notification Center --}}
+            <a href="{{ route('notifications.index') }}"
+               class="{{ $navLink('notifications.*') }}">
+                Notifications
+                <span id="notification-unread-count"
+                      data-notification-count
+                      class="ml-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">
+                    {{ auth()->user()->unreadAppNotifications()->count() }}
+                </span>
+            </a>
+            
+            <a href="{{ route('notification-preferences.edit') }}"
+               class="{{ $navLink('notification-preferences.*') }}">
+                Notification settings
+            </a>                    
+
             @endauth
         </div>
 
