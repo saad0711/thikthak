@@ -77,7 +77,8 @@ class ReceiptPdf
 
         if ((float) $booking->discount > 0) {
             $y += 34;
-            $pdf->text(self::LEFT + 10, $y, 'Discount', 10)
+            $code = $booking->promoRedemption?->promoCode?->code;
+            $pdf->text(self::LEFT + 10, $y, $code ? 'Discount (promo code '.$code.')' : 'Discount', 10)
                 ->textRight(self::RIGHT - 10, $y, '-'.$this->bdt((float) $booking->discount), 10);
         }
 

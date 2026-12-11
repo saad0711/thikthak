@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\ModerationLogController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\Provider\VerificationController as ProviderVerification
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\CertificationController;
 use App\Http\Controllers\PortfolioItemController;
+use App\Http\Controllers\PromoRedemptionController;
 use App\Http\Controllers\ProviderComparisonController;
 use App\Http\Controllers\ProviderDiscoveryController;
 use App\Http\Controllers\ProviderProfileController;
@@ -144,6 +146,9 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         // F15: the customer confirms the job is done
         Route::post('/bookings/{booking}/confirm', [JobStatusController::class, 'confirm'])->name('bookings.confirm');
 
+        // F9: apply a promo code before paying
+        Route::post('/bookings/{booking}/promo-code', [PromoRedemptionController::class, 'store'])->name('bookings.promo.store');
+
         // F6: Instant service booking
         Route::get('/instant', [InstantBookingController::class, 'create'])->name('instant.create');
         Route::post('/instant', [InstantBookingController::class, 'store'])->name('instant.store');
@@ -237,6 +242,10 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         // F8: Payments, commission and refunds
         Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
         Route::post('/payments/{payment}/refund', [AdminPaymentController::class, 'refund'])->name('payments.refund');
+
+        // F9: Promo codes
+        Route::resource('promos', PromoCodeController::class)->except('show', 'destroy')->parameters(['promos' => 'promoCode']);
+        Route::patch('/promos/{promoCode}/toggle', [PromoCodeController::class, 'toggle'])->name('promos.toggle');
 
         // F20: Admin analytics and user moderation
         Route::get('/analytics', AnalyticsController::class)->name('analytics');

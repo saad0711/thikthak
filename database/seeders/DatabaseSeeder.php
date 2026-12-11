@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             DemoProvidersSeeder::class,
             BookingSeeder::class,
             AnalyticsDemoSeeder::class,
+            PromoCodeSeeder::class,
         ]);
     }
 }

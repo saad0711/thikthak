@@ -110,6 +110,22 @@
                         @else
                             <p class="mt-1 text-sm text-stone-600">The job is done. Pay {{ $booking->payableLabel() }} online, or in cash to the provider.</p>
                         @endif
+
+                        {{-- F9: apply a promo code before paying. --}}
+                        @if ($booking->promoRedemption)
+                            <p class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                                Promo code <strong>{{ $booking->promoRedemption->promoCode->code }}</strong> applied:
+                                {{ \App\Support\Money::bdt($booking->discount) }} off {{ $booking->priceLabel() }}.
+                            </p>
+                        @elseif ($booking->canApplyPromoCode())
+                            <form method="POST" action="{{ route('bookings.promo.store', $booking) }}" class="mt-4 flex flex-wrap items-end gap-2">
+                                @csrf
+                                <div class="min-w-48 flex-1">
+                                    <x-input label="Promo code" name="code" maxlength="40" placeholder="e.g. EID20" autocomplete="off" />
+                                </div>
+                                <button type="submit" class="btn-secondary">Apply</button>
+                            </form>
+                        @endif
                         <div class="mt-4 flex flex-wrap gap-3">
                             <form method="POST" action="{{ route('payments.store', $booking) }}">
                                 @csrf
@@ -153,6 +169,9 @@
                     <div>
                         <dt class="text-stone-500">Price</dt>
                         <dd class="font-medium">{{ $booking->priceLabel() }}</dd>
+                        @if ((float) $booking->discount > 0)
+                            <dd class="text-emerald-700">− {{ \App\Support\Money::bdt($booking->discount) }} promo · you pay {{ $booking->payableLabel() }}</dd>
+                        @endif
                     </div>
                     <div>
                         <dt class="text-stone-500">Booked</dt>

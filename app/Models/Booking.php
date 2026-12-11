@@ -10,6 +10,7 @@ use App\Support\Money;
 use Carbon\CarbonInterface;
 use Database\Factories\BookingFactory;
 use App\Models\Concerns\HasJobTracking;
+use App\Models\Concerns\HasPromoCode;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,13 +29,13 @@ use LogicException;
  * here. Checking that a slot is actually free needs a database lock, so that
  * part is in App\Services\BookingScheduler.
  *
- * F15 Job Status Tracking adds the status steps, start code and timeline
- * through the HasJobTracking trait.
+ * Other features add their behaviour through traits: F15 HasJobTracking
+ * (status steps, start code, timeline) and F9 HasPromoCode.
  */
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
-    use HasFactory, HasJobTracking;
+    use HasFactory, HasJobTracking, HasPromoCode;
 
     protected $fillable = [
         'service_request_id',
