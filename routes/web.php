@@ -31,6 +31,7 @@ use App\Http\Controllers\Provider\VerificationController as ProviderVerification
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\CertificationController;
 use App\Http\Controllers\PortfolioItemController;
+use App\Http\Controllers\ProviderComparisonController;
 use App\Http\Controllers\ProviderDiscoveryController;
 use App\Http\Controllers\ProviderProfileController;
 use App\Http\Controllers\ProviderServiceController;
@@ -59,6 +60,8 @@ Route::get('/categories/{category:slug}', [CatalogController::class, 'category']
 // F2: Location-based provider discovery (list and map)
 Route::get('/providers', [ProviderDiscoveryController::class, 'index'])->name('providers.index');
 // F13: Public provider profile
+// F3: compare 2–4 providers side by side (before /providers/{providerProfile})
+Route::get('/providers/compare', [ProviderComparisonController::class, 'show'])->name('providers.compare');
 Route::get('/providers/{providerProfile}', [ProviderProfileController::class, 'show'])
     ->name('providers.show');
 
