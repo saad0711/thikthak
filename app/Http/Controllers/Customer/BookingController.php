@@ -14,7 +14,6 @@ use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Services\BookingScheduler;
-use App\Services\NotificationDispatcher;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
