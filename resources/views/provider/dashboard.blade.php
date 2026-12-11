@@ -22,8 +22,16 @@
         </div>
         <div class="card">
             <h2 class="font-semibold">Verification</h2>
-            <p class="mt-1 text-sm text-stone-600">Upload your NID to get the verified badge customers look for.</p>
-            <p class="mt-3 text-xs font-medium uppercase tracking-wide text-amber-700">Coming soon</p>
+            @if ($profile?->isVerified())
+                <p class="mt-1 text-sm text-stone-600">You're verified. Customers see the badge on your profile.</p>
+                <div class="mt-3"><x-verified-badge :profile="$profile" /></div>
+            @elseif ($profile?->hasPendingVerification())
+                <p class="mt-1 text-sm text-stone-600">Your NID is waiting for an admin to review it.</p>
+                <a href="{{ route('provider.verification.show') }}" class="link mt-3 inline-block text-xs">See status</a>
+            @else
+                <p class="mt-1 text-sm text-stone-600">Upload your NID to get the verified badge customers look for.</p>
+                <a href="{{ route('provider.verification.show') }}" class="btn-primary mt-3 inline-block text-xs">Get verified</a>
+            @endif
         </div>
     </div>
 

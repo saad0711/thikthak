@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasAvailability;
 use App\Models\Concerns\HasF13ProviderProfile;
+use App\Models\Concerns\HasVerification;
 use Database\Factories\ProviderProfileFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,12 +13,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Shared provider-only record. F13 adds profile/portfolio behaviour through
  * HasF13ProviderProfile and F14 adds availability through HasAvailability;
- * F17 can add its own trait later.
+ * F17 adds NID verification through HasVerification.
  */
 class ProviderProfile extends Model
 {
     /** @use HasFactory<ProviderProfileFactory> */
-    use HasAvailability, HasF13ProviderProfile, HasFactory;
+    use HasAvailability, HasF13ProviderProfile, HasFactory, HasVerification;
 
     public const MAX_PORTFOLIO_ITEMS = 12;
 
@@ -45,6 +46,7 @@ class ProviderProfile extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'radius_km' => 'integer',
+            'verified_at' => 'datetime',
         ];
     }
 
