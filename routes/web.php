@@ -39,6 +39,7 @@ use App\Http\Controllers\ServiceAreaController;
 use App\Http\Controllers\VerificationDocumentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PaymentController;
@@ -137,6 +138,9 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
         Route::get('/bookings/{booking}/book-again', [BookingController::class, 'again'])->name('bookings.again');
 
+        // F15: the customer confirms the job is done
+        Route::post('/bookings/{booking}/confirm', [JobStatusController::class, 'confirm'])->name('bookings.confirm');
+
         // F6: Instant service booking
         Route::get('/instant', [InstantBookingController::class, 'create'])->name('instant.create');
         Route::post('/instant', [InstantBookingController::class, 'store'])->name('instant.store');
@@ -166,6 +170,10 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('/bookings', [ProviderBookingController::class, 'index'])->name('bookings.index');
         Route::post('/bookings/{booking}/cancel', [ProviderBookingController::class, 'cancel'])->name('bookings.cancel');
         Route::post('/bookings/{booking}/complete', [ProviderBookingController::class, 'complete'])->name('bookings.complete');
+
+        // F15: one job, its timeline and the next status step
+        Route::get('/bookings/{booking}', [JobStatusController::class, 'show'])->name('bookings.show');
+        Route::patch('/bookings/{booking}/status', [JobStatusController::class, 'update'])->name('bookings.status');
 
         // F6: Instant jobs offered to this provider
         Route::get('/instant', [InstantJobController::class, 'index'])->name('instant.index');

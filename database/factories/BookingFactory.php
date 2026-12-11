@@ -69,4 +69,26 @@ class BookingFactory extends Factory
             'is_late_cancellation' => $late,
         ]);
     }
+
+    /**
+     * F15: the provider has entered the customer's start code, so the job can be marked done.
+     */
+    public function inProgress(): static
+    {
+        return $this->state(fn () => ['status' => BookingStatus::InProgress]);
+    }
+
+    /**
+     * F15: a finished job, optionally confirmed by the customer.
+     */
+    public function completed(bool $confirmed = false): static
+    {
+        return $this->state(fn () => ['status' => BookingStatus::Completed])
+            ->afterCreating(function ($booking) use ($confirmed) {
+                $booking->forceFill([
+                    'completed_at' => now(),
+                    'customer_confirmed_at' => $confirmed ? now() : null,
+                ])->save();
+            });
+    }
 }

@@ -38,7 +38,9 @@
             <article class="card p-5">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <h2 class="font-semibold text-stone-900">{{ $serviceRequest->service->name }} for {{ $serviceRequest->customer->name }}</h2>
+                        <h2 class="font-semibold text-stone-900">
+                            <a href="{{ route('provider.bookings.show', $booking) }}" class="hover:text-teal-700">{{ $serviceRequest->service->name }} for {{ $serviceRequest->customer->name }}</a>
+                        </h2>
                         <p class="text-sm text-stone-600">{{ $booking->timeLabel() }} · {{ $serviceRequest->area_name }} · {{ $booking->priceLabel() }}</p>
                     </div>
                     <div class="flex items-center gap-2">
@@ -53,6 +55,13 @@
 
                 {{-- F12: chat with the customer about this job. --}}
                 @include('conversations.partials.start', ['label' => 'Message '.$serviceRequest->customer->name, 'class' => 'mt-3'])
+
+                {{-- F15: the job's next step (On the way → Arrived → In progress) is on its own page. --}}
+                @if ($booking->nextJobStatus() && $booking->nextJobStatus() !== \App\Enums\BookingStatus::Completed)
+                    <a href="{{ route('provider.bookings.show', $booking) }}" class="btn-primary mt-4">
+                        {{ $booking->nextJobStatus() === \App\Enums\BookingStatus::InProgress ? 'Start the job' : 'Update status: '.$booking->nextJobStatus()->label() }}
+                    </a>
+                @endif
 
                 {{-- F8: mark the job done so the customer can pay; confirm cash; see payment. --}}
                 @can('complete', $booking)

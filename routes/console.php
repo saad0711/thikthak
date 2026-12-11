@@ -8,3 +8,6 @@ Schedule::command('requests:expire')->hourly();
 
 // F6: move waiting instant jobs on to the next batch of providers.
 Schedule::command('instant:advance')->everyMinute();
+
+// F15: confirm completed jobs the customer hasn't confirmed within 24 hours.
+Schedule::command('bookings:auto-confirm')->hourly();

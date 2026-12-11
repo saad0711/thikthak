@@ -54,7 +54,7 @@ class PaymentTest extends TestCase
             'request_mode' => ServiceRequestMode::Direct,
         ]);
         $this->booking = Booking::factory()->for($request)->for($this->provider, 'providerProfile')
-            ->at(CarbonImmutable::parse('2026-12-04 10:00'))->create(['agreed_price' => 900]);
+            ->at(CarbonImmutable::parse('2026-12-04 10:00'))->inProgress()->create(['agreed_price' => 900]);
     }
 
     private function finishJob(): void
