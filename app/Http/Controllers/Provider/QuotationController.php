@@ -9,6 +9,7 @@ use App\Http\Requests\Quotations\StoreQuotationRequest;
 use App\Http\Requests\Quotations\UpdateQuotationRequest;
 use App\Models\Quotation;
 use App\Models\ServiceRequest;
+use App\Services\NotificationDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -78,6 +79,11 @@ class QuotationController extends Controller
         $quotation = $quotation->revise(
             $request->safe()->only(['duration_hours', 'valid_until', 'notes']),
             $request->validated('items'),
+        );
+        app(NotificationDispatcher::class)->send(
+            $serviceRequest->customer,
+            'quotation.received',
+            'A provider has submitted a quotation for your service request.'
         );
 
         return redirect()
