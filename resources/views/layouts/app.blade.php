@@ -11,7 +11,8 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
 </head>
-<body class="flex min-h-screen flex-col bg-stone-50 text-stone-800 antialiased">
+<body class="flex min-h-screen flex-col bg-stone-50 text-stone-800 antialiased"
+      data-auth-user-id="{{ auth()->id() ?? '' }}">
     @include('partials.nav')
 
     <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
