@@ -41,6 +41,8 @@ use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationPreferenceController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -249,6 +251,22 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         ->name('messages.store');
     Route::get('/messages/{conversation}/poll', [MessageController::class, 'poll'])->name('messages.poll');
     Route::get('/messages/{message}/attachment', [MessageController::class, 'attachment'])->name('messages.attachment');
+    // F11: Real-Time Notification Center
+
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->name('notifications.read');
+    
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
+    
+    Route::get('/notification-preferences', [NotificationPreferenceController::class, 'edit'])
+        ->name('notification-preferences.edit');
+    
+    Route::put('/notification-preferences', [NotificationPreferenceController::class, 'update'])
+        ->name('notification-preferences.update');
 });
 
 // ---------- F8: Payment gateway callbacks ----------
