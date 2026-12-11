@@ -20,11 +20,18 @@
                     <a href="{{ route('bookings.index') }}" class="{{ $navLink('bookings.*') }}">My bookings</a>
                     <a href="{{ route('requests.index') }}" class="{{ $navLink('requests.index') }}">My requests</a>
                     <a href="{{ route('requests.create') }}" class="{{ $navLink('requests.create') }}">Post a request</a>
+                    <a href="{{ route('payments.index') }}" class="{{ $navLink('payments.*') }}">Payments</a>
                 @elseif (auth()->user()->isProvider())
                     <a href="{{ route('provider.dashboard') }}" class="{{ $navLink('provider.dashboard') }}">Dashboard</a>
                     <a href="{{ route('provider.jobs.index') }}" class="{{ $navLink('provider.jobs.*') }}">Job board</a>
                     <a href="{{ route('provider.quotations.index') }}" class="{{ $navLink('provider.quotations.*') }}">My quotes</a>
+                    <a href="{{ route('provider.instant.index') }}" class="{{ $navLink('provider.instant.*') }}">Instant jobs
+                        @if (($liveOffers = auth()->user()->providerProfile?->liveOfferCount() ?? 0) > 0)
+                            <span class="ml-0.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-white">{{ $liveOffers }}</span>
+                        @endif
+                    </a>
                     <a href="{{ route('provider.bookings.index') }}" class="{{ $navLink('provider.bookings.*') }}">Bookings</a>
+                    <a href="{{ route('provider.payments.index') }}" class="{{ $navLink('provider.payments.*') }}">Earnings</a>
                     <a href="{{ route('provider.schedule.week') }}" class="{{ $navLink('provider.schedule.*') }}">Schedule</a>
                     <a href="{{ route('provider.availability.edit') }}" class="{{ $navLink('provider.availability.*') }}">Availability</a>
                     <a href="{{ route('provider.days-off.index') }}" class="{{ $navLink('provider.days-off.*') }}">Days off</a>
@@ -33,6 +40,7 @@
                     <a href="{{ route('admin.categories.index') }}" class="{{ $navLink('admin.categories.*') }}">Categories</a>
                     <a href="{{ route('admin.services.index') }}" class="{{ $navLink('admin.services.*') }}">Services list</a>
                     <a href="{{ route('admin.verifications.index') }}" class="{{ $navLink('admin.verifications.*') }}">Verifications</a>
+                    <a href="{{ route('admin.payments.index') }}" class="{{ $navLink('admin.payments.*') }}">Payments</a>
                 @endif
             <a href="{{ route('conversations.index') }}" class="{{ $navLink('conversations.*') }}">Messages</a>
             @endauth

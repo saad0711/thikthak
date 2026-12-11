@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\VerificationController as AdminVerificationController;
@@ -13,14 +14,17 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Customer\BookingController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
+use App\Http\Controllers\Customer\InstantBookingController;
 use App\Http\Controllers\Customer\QuotationController as CustomerQuotationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Provider\AvailabilityController;
 use App\Http\Controllers\Provider\BookingController as ProviderBookingController;
 use App\Http\Controllers\Provider\DashboardController as ProviderDashboardController;
 use App\Http\Controllers\Provider\DayOffController;
+use App\Http\Controllers\Provider\InstantJobController;
 use App\Http\Controllers\Provider\JobBoardController;
 use App\Http\Controllers\Provider\OnlineStatusController;
+use App\Http\Controllers\Provider\PaymentController as ProviderPaymentController;
 use App\Http\Controllers\Provider\QuotationController as ProviderQuotationController;
 use App\Http\Controllers\Provider\ScheduleController;
 use App\Http\Controllers\Provider\VerificationController as ProviderVerificationController;
@@ -35,6 +39,11 @@ use App\Http\Controllers\VerificationDocumentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\PaymentCallbackController;
+use App\Http\Controllers\PaymentController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /*
 |--------------------------------------------------------------------------
@@ -122,6 +131,17 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::patch('/bookings/{booking}/reschedule', [BookingController::class, 'update'])->name('bookings.update');
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
         Route::get('/bookings/{booking}/book-again', [BookingController::class, 'again'])->name('bookings.again');
+
+        // F6: Instant service booking
+        Route::get('/instant', [InstantBookingController::class, 'create'])->name('instant.create');
+        Route::post('/instant', [InstantBookingController::class, 'store'])->name('instant.store');
+        Route::get('/instant/{serviceRequest}', [InstantBookingController::class, 'show'])->name('instant.show');
+        Route::post('/instant/{serviceRequest}/cancel', [InstantBookingController::class, 'cancel'])->name('instant.cancel');
+
+        // F8: Online payments and receipts
+        Route::post('/bookings/{booking}/pay', [PaymentController::class, 'store'])->name('payments.store');
+        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+        Route::get('/payments/{payment}/test-gateway', [PaymentController::class, 'testGateway'])->name('payments.gateway.test');
     });
 
     // Providers: F13, F14 and F17 add their pages here
@@ -140,6 +160,16 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         // F7: bookings customers made in this provider's slots
         Route::get('/bookings', [ProviderBookingController::class, 'index'])->name('bookings.index');
         Route::post('/bookings/{booking}/cancel', [ProviderBookingController::class, 'cancel'])->name('bookings.cancel');
+        Route::post('/bookings/{booking}/complete', [ProviderBookingController::class, 'complete'])->name('bookings.complete');
+
+        // F6: Instant jobs offered to this provider
+        Route::get('/instant', [InstantJobController::class, 'index'])->name('instant.index');
+        Route::post('/instant/{dispatchOffer}/accept', [InstantJobController::class, 'accept'])->name('instant.accept');
+        Route::post('/instant/{dispatchOffer}/decline', [InstantJobController::class, 'decline'])->name('instant.decline');
+
+        // F8: Payments received and cash confirmation
+        Route::get('/payments', [ProviderPaymentController::class, 'index'])->name('payments.index');
+        Route::post('/payments/{payment}/confirm-cash', [ProviderPaymentController::class, 'confirmCash'])->name('payments.confirm-cash');
 
         // F13: Professional Profile & Portfolio
         Route::get('/profile', [ProviderProfileController::class, 'edit'])->name('profile.edit');
@@ -187,11 +217,19 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('/verifications/{verificationRequest}', [AdminVerificationController::class, 'show'])->name('verifications.show');
         Route::post('/verifications/{verificationRequest}/approve', [AdminVerificationController::class, 'approve'])->name('verifications.approve');
         Route::post('/verifications/{verificationRequest}/reject', [AdminVerificationController::class, 'reject'])->name('verifications.reject');
+
+        // F8: Payments, commission and refunds
+        Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
+        Route::post('/payments/{payment}/refund', [AdminPaymentController::class, 'refund'])->name('payments.refund');
     });
 
     // F17: NID files, for the admin and the provider who uploaded them
     Route::get('/verification-documents/{verificationRequest}/{document}', [VerificationDocumentController::class, 'show'])
         ->name('verification-documents.show');
+
+    // F8: a payment's page and PDF receipt, for its customer, its provider and admins
+    Route::get('/payments/{payment}', [PaymentController::class, 'show'])->name('payments.show');
+    Route::get('/payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
 });
 
 // ---------- F12: In-App Messaging ----------
@@ -211,4 +249,15 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         ->name('messages.store');
     Route::get('/messages/{conversation}/poll', [MessageController::class, 'poll'])->name('messages.poll');
     Route::get('/messages/{message}/attachment', [MessageController::class, 'attachment'])->name('messages.attachment');
+});
+
+// ---------- F8: Payment gateway callbacks ----------
+// The gateway posts these from its own site, so they run without the session
+// (a new session here would log the customer out) and without the CSRF check.
+// PaymentCallbackController only trusts a payment the gateway confirms.
+Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])->group(function () {
+    Route::post('/payments/gateway/{outcome}', PaymentCallbackController::class)
+        ->whereIn('outcome', ['success', 'fail', 'cancel'])
+        ->name('payments.callback');
+    Route::post('/payments/gateway-ipn', [PaymentCallbackController::class, 'ipn'])->name('payments.ipn');
 });

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DispatchOfferStatus;
 use App\Enums\ServiceRequestMode;
 use App\Enums\ServiceRequestStatus;
 use App\Exceptions\InvalidStatusTransition;
@@ -103,8 +104,8 @@ class ServiceRequest extends Model
     }
 
     /**
-     * The resulting booking, at most one: from an accepted quotation (F5) or a
-     * slot booked directly (F7).
+     * The resulting booking, at most one: from an accepted quotation (F5), a
+     * slot booked directly (F7) or an accepted instant offer (F6).
      *
      * @return HasOne<Booking, $this>
      */
@@ -114,11 +115,29 @@ class ServiceRequest extends Model
     }
 
     /**
+     * Offers of this instant job sent to providers, in batches (F6).
+     *
+     * @return HasMany<DispatchOffer, $this>
+     */
+    public function dispatchOffers(): HasMany
+    {
+        return $this->hasMany(DispatchOffer::class);
+    }
+
+    /**
      * Booked straight into a provider's slot (F7), rather than posted for quotes.
      */
     public function isDirect(): bool
     {
         return $this->request_mode === ServiceRequestMode::Direct;
+    }
+
+    /**
+     * An urgent job sent to nearby online providers (F6).
+     */
+    public function isInstant(): bool
+    {
+        return $this->request_mode === ServiceRequestMode::Instant;
     }
 
     /**
@@ -171,7 +190,7 @@ class ServiceRequest extends Model
      */
     public function isEditable(): bool
     {
-        return $this->status === ServiceRequestStatus::Open;
+        return $this->status === ServiceRequestStatus::Open && $this->request_mode === ServiceRequestMode::Quote;
     }
 
     /**
@@ -204,6 +223,11 @@ class ServiceRequest extends Model
         $this->cancelled_at = now();
         $this->cancel_reason = filled($reason) ? $reason : null;
         $this->transitionTo(ServiceRequestStatus::Cancelled);
+
+        // F6: providers still holding an offer for this job can no longer accept it.
+        $this->dispatchOffers()
+            ->where('status', DispatchOfferStatus::Pending->value)
+            ->update(['status' => DispatchOfferStatus::Closed->value]);
     }
 
     public function budgetLabel(): string
@@ -229,11 +253,13 @@ class ServiceRequest extends Model
 
     /**
      * Open or Quoted requests that are still within their deadline (F5 job board).
+     * Only requests posted for quotes: instant jobs (F6) go to providers as offers.
      */
     #[Scope]
     protected function acceptingQuotes(Builder $query): void
     {
-        $query->whereIn('status', [ServiceRequestStatus::Open->value, ServiceRequestStatus::Quoted->value])
+        $query->where('request_mode', ServiceRequestMode::Quote->value)
+            ->whereIn('status', [ServiceRequestStatus::Open->value, ServiceRequestStatus::Quoted->value])
             ->whereDate('deadline', '>=', today());
     }
 }

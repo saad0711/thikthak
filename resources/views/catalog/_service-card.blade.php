@@ -11,7 +11,10 @@
             <a href="{{ route('login') }}" class="link text-sm">Log in to request</a>
         @else
             @if (auth()->user()->isCustomer())
-                <a href="{{ route('requests.create', ['service' => $service->id]) }}" class="btn-secondary px-3 py-1.5">Request this</a>
+                <span class="flex items-center gap-2">
+                    <a href="{{ route('instant.create', ['service' => $service->id]) }}" class="link text-sm">Get help now</a>
+                    <a href="{{ route('requests.create', ['service' => $service->id]) }}" class="btn-secondary px-3 py-1.5">Request this</a>
+                </span>
             @endif
         @endguest
     </div>

@@ -11,7 +11,8 @@
         <div class="flex flex-wrap gap-3">
             <a href="{{ route('catalog.search') }}" class="btn-secondary">Browse services</a>
             <a href="{{ route('providers.index') }}" class="btn-secondary">Find providers</a>
-            <a href="{{ route('requests.create') }}" class="btn-primary">Post a request</a>
+            <a href="{{ route('requests.create') }}" class="btn-secondary">Post a request</a>
+            <a href="{{ route('instant.create') }}" class="btn-primary">Get help now</a>
         </div>
     </div>
 

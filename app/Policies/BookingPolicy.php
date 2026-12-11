@@ -64,6 +64,14 @@ class BookingPolicy
             : Response::deny('Only upcoming bookings can be cancelled.');
     }
 
+    /**
+     * The booked provider marks the job done once its start time has come (F8 then lets the customer pay).
+     */
+    public function complete(User $user, Booking $booking): bool
+    {
+        return $this->isItsProvider($user, $booking) && $booking->canBeCompleted();
+    }
+
     public function bookAgain(User $user, Booking $booking): bool
     {
         return $this->isItsCustomer($user, $booking);

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\ServiceRequestStatus;
 use App\Enums\UserRole;
 use App\Support\Money;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 /**
@@ -97,6 +99,89 @@ class Booking extends Model
     public function providerProfile(): BelongsTo
     {
         return $this->belongsTo(ProviderProfile::class);
+    }
+
+    /**
+     * The instant-job offer this booking came from (F6), if any.
+     *
+     * @return BelongsTo<DispatchOffer, $this>
+     */
+    public function dispatchOffer(): BelongsTo
+    {
+        return $this->belongsTo(DispatchOffer::class);
+    }
+
+    /**
+     * Every attempt to pay for this booking (F8). At most one ends Paid.
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * The payment that settled this booking (Paid, or Refunded later), if any.
+     */
+    public function settledPayment(): ?Payment
+    {
+        return $this->payments()
+            ->whereIn('status', [PaymentStatus::Paid->value, PaymentStatus::Refunded->value])
+            ->latest('settled_at')
+            ->first();
+    }
+
+    /**
+     * The payment that counts right now: the settled one, or else one still
+     * waiting. Failed and abandoned attempts are skipped.
+     */
+    public function currentPayment(): ?Payment
+    {
+        return $this->payments
+            ->sortByDesc('id')
+            ->first(fn (Payment $payment) => ! in_array($payment->status, [PaymentStatus::Failed, PaymentStatus::Cancelled], true));
+    }
+
+    public function pendingPayment(): ?Payment
+    {
+        return $this->payments()->where('status', PaymentStatus::Pending->value)->latest('id')->first();
+    }
+
+    /**
+     * Business rule (F8): the customer pays after the job, once.
+     */
+    public function canBePaid(): bool
+    {
+        return $this->status === BookingStatus::Completed && $this->settledPayment() === null;
+    }
+
+    /**
+     * Business rule: the provider can mark the job done once its start time
+     * has come. (F15 Job Status Tracking adds the stages in between.)
+     */
+    public function canBeCompleted(): bool
+    {
+        return $this->status->isActive() && $this->isScheduled() && ! $this->scheduled_start->isFuture();
+    }
+
+    /**
+     * The job is done: the booking becomes Completed, the customer's request
+     * is closed as Completed, and the customer can pay (F8).
+     */
+    public function complete(): void
+    {
+        if (! $this->canBeCompleted()) {
+            throw new LogicException('Only a booking whose start time has come can be marked done.');
+        }
+
+        $this->status = BookingStatus::Completed;
+        $this->save();
+
+        $request = $this->serviceRequest;
+        if ($request->status->canMoveTo(ServiceRequestStatus::Completed)) {
+            $request->transitionTo(ServiceRequestStatus::Completed);
+        }
     }
 
     /**

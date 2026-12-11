@@ -48,6 +48,8 @@ class DemoProvidersSeeder extends Seeder
                 'slot_minutes' => $slotMinutes,
                 // Demo stand-in for F17's NID approval, so F2 can list them.
                 'verified_at' => $profile->verified_at ?? now(),
+                // Online, so F6 instant jobs can reach them.
+                'is_online' => true,
             ])->save();
 
             $services = Service::query()->whereIn('name', array_keys($prices))->pluck('id', 'name');

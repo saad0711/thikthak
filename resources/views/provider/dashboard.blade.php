@@ -21,6 +21,30 @@
         <a href="{{ route('provider.bookings.index') }}" class="btn-primary text-xs">See bookings</a>
     </div>
 
+    {{-- F6 and F8: urgent jobs waiting for you, and what you've earned. --}}
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
+        <div class="card flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="font-semibold">Instant jobs</h2>
+                <p class="mt-1 text-sm text-stone-600">
+                    @if ($profile?->is_online)
+                        {{ $liveOffers }} waiting for your answer. The first provider to accept gets the job.
+                    @else
+                        You're offline. Go online to receive urgent jobs nearby.
+                    @endif
+                </p>
+            </div>
+            <a href="{{ route('provider.instant.index') }}" class="btn-secondary text-xs">Open</a>
+        </div>
+        <div class="card flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="font-semibold">Earnings</h2>
+                <p class="mt-1 text-sm text-stone-600">{{ \App\Support\Money::bdt($earned) }} received after the {{ config('thikthak.payments.commission_percent') }}% platform commission.</p>
+            </div>
+            <a href="{{ route('provider.payments.index') }}" class="btn-secondary text-xs">See payments</a>
+        </div>
+    </div>
+
     <div class="mt-6 grid gap-4 md:grid-cols-3">
         <div class="card">
             <h2 class="font-semibold">Profile &amp; portfolio</h2>

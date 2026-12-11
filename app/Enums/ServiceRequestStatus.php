@@ -7,6 +7,7 @@ namespace App\Enums;
  *
  * Open → Quoted → Assigned → Completed, plus Cancelled and Expired.
  * An Assigned request can also become Cancelled when its booking is cancelled (F7).
+ * An instant request (F6) goes straight from Open to Assigned when a provider accepts it.
  */
 enum ServiceRequestStatus: string
 {
@@ -30,7 +31,7 @@ enum ServiceRequestStatus: string
     public function allowedNext(): array
     {
         return match ($this) {
-            self::Open => [self::Quoted, self::Cancelled, self::Expired],
+            self::Open => [self::Quoted, self::Assigned, self::Cancelled, self::Expired],
             self::Quoted => [self::Assigned, self::Cancelled, self::Expired],
             self::Assigned => [self::Completed, self::Cancelled],
             self::Completed, self::Cancelled, self::Expired => [],

@@ -74,4 +74,49 @@ return [
         'day_strip_days' => 14,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Instant service booking (F6)
+    |--------------------------------------------------------------------------
+    |
+    | An urgent job goes to a small batch of the best-matched online providers
+    | nearby. Each batch has `offer_minutes` to accept; then the next batch is
+    | tried, and once nobody is left inside the current search radius, the
+    | radius widens to the next step. F18 Smart Matching can replace the
+    | simple distance/reliability weights.
+    |
+    */
+
+    'instant' => [
+        'batch_size' => 3,
+        'offer_minutes' => 2,
+        'radius_steps_km' => [3, 6, 10, 15],
+        // The booking starts this long after a provider accepts (travel time).
+        'arrival_minutes' => 45,
+        'weights' => ['distance' => 0.7, 'reliability' => 0.3],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Payments (F8)
+    |--------------------------------------------------------------------------
+    |
+    | `gateway` picks how online payments run: "sslcommerz" uses the SSLCommerz
+    | sandbox (set SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWORD from a free
+    | sandbox account), and "test" uses ThikThak's own test checkout page, which
+    | needs no account. "sslcommerz" without credentials falls back to "test".
+    |
+    */
+
+    'payments' => [
+        // The platform's share of every payment, recorded on the payment.
+        'commission_percent' => 10,
+        'gateway' => env('PAYMENT_GATEWAY', 'test'),
+        'sslcommerz' => [
+            'store_id' => env('SSLCOMMERZ_STORE_ID'),
+            'store_password' => env('SSLCOMMERZ_STORE_PASSWORD'),
+            'base_url' => env('SSLCOMMERZ_BASE_URL', 'https://sandbox.sslcommerz.com'),
+        ],
+    ],
+
 ];

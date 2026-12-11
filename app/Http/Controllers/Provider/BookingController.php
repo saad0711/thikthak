@@ -8,6 +8,7 @@ use App\Http\Requests\Bookings\CancelBookingRequest;
 use App\Models\Booking;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
@@ -27,11 +28,24 @@ class BookingController extends Controller
 
         return view('provider.bookings.index', [
             'tab' => $tab,
-            'bookings' => $bookings->with(['serviceRequest.service', 'serviceRequest.customer'])->paginate(10)->withQueryString(),
+            'bookings' => $bookings->with(['serviceRequest.service', 'serviceRequest.customer', 'payments'])->paginate(10)->withQueryString(),
             'upcomingCount' => $profile->bookings()->upcoming()->count(),
             'pastCount' => $profile->bookings()->past()->count(),
             'reliability' => $profile->reliabilityScore(),
         ]);
+    }
+
+    /**
+     * The job is done. The customer can now pay for it (F8).
+     */
+    public function complete(Booking $booking): RedirectResponse
+    {
+        Gate::authorize('complete', $booking);
+
+        $booking->complete();
+
+        return redirect()->route('provider.bookings.index', ['tab' => 'past'])
+            ->with('status', 'Marked as done. The customer can now pay '.$booking->payableLabel().'.');
     }
 
     public function cancel(CancelBookingRequest $request, Booking $booking): RedirectResponse

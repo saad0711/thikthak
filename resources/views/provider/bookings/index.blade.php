@@ -54,6 +54,35 @@
                 {{-- F12: chat with the customer about this job. --}}
                 @include('conversations.partials.start', ['label' => 'Message '.$serviceRequest->customer->name, 'class' => 'mt-3'])
 
+                {{-- F8: mark the job done so the customer can pay; confirm cash; see payment. --}}
+                @can('complete', $booking)
+                    <form method="POST" action="{{ route('provider.bookings.complete', $booking) }}" class="mt-4">
+                        @csrf
+                        <button type="submit" class="btn-primary">Mark job done</button>
+                    </form>
+                @endcan
+                @if ($booking->status === \App\Enums\BookingStatus::Completed)
+                    @php($payment = $booking->currentPayment())
+                    <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                        @if ($payment === null)
+                            <span class="text-stone-600">Waiting for the customer to pay {{ $booking->payableLabel() }}.</span>
+                        @elseif ($payment->status === \App\Enums\PaymentStatus::Pending)
+                            @can('confirmCash', $payment)
+                                <form method="POST" action="{{ route('provider.payments.confirm-cash', $payment) }}">
+                                    @csrf
+                                    <button type="submit" class="btn-primary">Confirm {{ $payment->amountLabel() }} cash received</button>
+                                </form>
+                            @else
+                                <span class="text-stone-600">The customer is paying online.</span>
+                            @endcan
+                        @else
+                            <x-status-badge :status="$payment->status" />
+                            <span class="text-stone-600">{{ $payment->amountLabel() }} · your share {{ \App\Support\Money::bdt($payment->providerShare()) }}</span>
+                            <a href="{{ route('payments.show', $payment) }}" class="link">Details</a>
+                        @endif
+                    </div>
+                @endif
+
                 @if ($booking->status === \App\Enums\BookingStatus::Cancelled)
                     <p class="mt-3 text-xs text-stone-500">
                         Cancelled by the {{ $booking->cancelled_by === \App\Enums\UserRole::Provider ? 'provider (you)' : 'customer' }}

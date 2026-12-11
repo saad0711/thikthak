@@ -12,6 +12,8 @@ class ServiceRequestStatusTest extends TestCase
         $this->assertTrue(ServiceRequestStatus::Open->canMoveTo(ServiceRequestStatus::Quoted));
         $this->assertTrue(ServiceRequestStatus::Open->canMoveTo(ServiceRequestStatus::Cancelled));
         $this->assertTrue(ServiceRequestStatus::Open->canMoveTo(ServiceRequestStatus::Expired));
+        // F6: an instant job goes straight to Assigned when a provider accepts it.
+        $this->assertTrue(ServiceRequestStatus::Open->canMoveTo(ServiceRequestStatus::Assigned));
         $this->assertFalse(ServiceRequestStatus::Open->canMoveTo(ServiceRequestStatus::Completed));
     }
 

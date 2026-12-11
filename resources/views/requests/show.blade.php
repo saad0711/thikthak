@@ -55,7 +55,8 @@
                 </section>
             @endif
 
-            {{-- F5: Quotations received from providers --}}
+            {{-- F5: Quotations received from providers (only for requests posted for quotes) --}}
+            @if ($serviceRequest->request_mode === \App\Enums\ServiceRequestMode::Quote)
             <section class="card">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="font-semibold">Quotations Received ({{ $serviceRequest->quotations->count() }})</h2>
@@ -147,6 +148,7 @@
                     </div>
                 @endif
             </section>
+            @endif
         </div>
 
         <aside class="space-y-6">
@@ -179,6 +181,14 @@
                     @endif
                 </dl>
             </section>
+
+            {{-- F6: an instant job still looking for a provider links to its waiting page. --}}
+            @if ($serviceRequest->isInstant() && ! $serviceRequest->booking)
+                <section class="card text-sm">
+                    <h2 class="font-semibold">{{ $serviceRequest->request_mode->label() }}</h2>
+                    <a href="{{ route('instant.show', $serviceRequest) }}" class="link mt-2 inline-block">See its status</a>
+                </section>
+            @endif
 
             {{-- F7: a request booked straight into a provider's slot links to its booking. --}}
             @if ($serviceRequest->booking)

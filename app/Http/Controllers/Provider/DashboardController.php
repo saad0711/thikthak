@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Provider;
 
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -19,6 +21,11 @@ class DashboardController extends Controller
             'upcomingBookings' => $profile?->bookings()->upcoming()->count() ?? 0,
             'nextBooking' => $profile?->bookings()->upcoming()->whereNotNull('scheduled_start')->orderBy('scheduled_start')->first(),
             'reliability' => $profile?->reliabilityScore() ?? 100.0,
+            // F6 and F8
+            'liveOffers' => $profile?->liveOfferCount() ?? 0,
+            'earned' => $profile
+                ? (float) $profile->payments()->where('status', PaymentStatus::Paid->value)->sum(DB::raw('amount - commission'))
+                : 0.0,
         ]);
     }
 }

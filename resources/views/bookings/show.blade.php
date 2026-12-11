@@ -50,6 +50,52 @@
                     @endif
                 </section>
             @endif
+
+            {{-- F8: pay for the job once the provider marks it done. --}}
+            @if ($booking->status === \App\Enums\BookingStatus::Completed)
+                @php($settled = $booking->settledPayment())
+                @php($waiting = $booking->pendingPayment())
+                <section class="card" id="payment">
+                    <h2 class="font-semibold">Payment</h2>
+                    @if ($settled)
+                        <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-700">
+                            {{ $settled->amountLabel() }} · {{ $settled->methodLabel() }} · {{ $settled->settled_at->format('j M Y, g:i a') }}
+                            <x-status-badge :status="$settled->status" />
+                        </p>
+                        <div class="mt-4 flex flex-wrap items-center gap-3">
+                            <a href="{{ route('payments.receipt', $settled) }}" class="btn-secondary">Download PDF receipt</a>
+                            <a href="{{ route('payments.show', $settled) }}" class="link text-sm">View payment</a>
+                        </div>
+                    @else
+                        @if ($waiting?->method === \App\Enums\PaymentMethod::Cash)
+                            <p class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                                Waiting for {{ $booking->providerProfile->user->name }} to confirm your cash payment of {{ $waiting->amountLabel() }}.
+                            </p>
+                        @else
+                            <p class="mt-1 text-sm text-stone-600">The job is done. Pay {{ $booking->payableLabel() }} online, or in cash to the provider.</p>
+                        @endif
+                        <div class="mt-4 flex flex-wrap gap-3">
+                            <form method="POST" action="{{ route('payments.store', $booking) }}">
+                                @csrf
+                                <input type="hidden" name="method" value="online">
+                                <button type="submit" class="btn-primary">Pay {{ $booking->payableLabel() }} online</button>
+                            </form>
+                            @unless ($waiting?->method === \App\Enums\PaymentMethod::Cash)
+                                <form method="POST" action="{{ route('payments.store', $booking) }}">
+                                    @csrf
+                                    <input type="hidden" name="method" value="cash">
+                                    <button type="submit" class="btn-secondary">Pay in cash</button>
+                                </form>
+                            @endunless
+                        </div>
+                    @endif
+                </section>
+            @elseif ($booking->canBeCompleted())
+                <section class="card text-sm">
+                    <h2 class="font-semibold">Payment</h2>
+                    <p class="mt-1 text-stone-600">You can pay once {{ $booking->providerProfile->user->name }} marks the job done.</p>
+                </section>
+            @endif
         </div>
 
         <aside class="space-y-6">
