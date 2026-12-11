@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Customer;
 
+use App\Services\NotificationDispatcher;
 use App\Enums\UserRole;
 use App\Exceptions\SlotUnavailable;
 use App\Http\Controllers\Controller;
@@ -13,6 +14,7 @@ use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Services\BookingScheduler;
+use App\Services\NotificationDispatcher;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,6 +88,11 @@ class BookingController extends Controller
         } catch (SlotUnavailable $e) {
             return back()->withInput()->withErrors(['slot' => $e->getMessage()]);
         }
+        app(NotificationDispatcher::class)->send(
+            $providerProfile->user,
+            'booking.created',
+            'A customer has booked one of your available time slots.'
+        );
 
         return redirect()->route('bookings.show', $booking)
             ->with('status', 'Booked! '.$providerProfile->user->name.' will see you on '.$booking->scheduled_start->format('l, j F \a\t g:i a').'.');
@@ -126,7 +133,13 @@ class BookingController extends Controller
     public function update(RescheduleBookingRequest $request, Booking $booking): RedirectResponse
     {
         $hadTime = $booking->isScheduled();
-
+        app(NotificationDispatcher::class)->send(
+            $booking->providerProfile->user,
+            $hadTime ? 'booking.rescheduled' : 'booking.scheduled',
+            $hadTime
+                ? 'A customer has rescheduled a booking.'
+                : 'A customer has selected a time for the booking.'
+        );
         try {
             $this->scheduler->reschedule($booking, $request->startsAt());
         } catch (SlotUnavailable $e) {
@@ -140,6 +153,11 @@ class BookingController extends Controller
     public function cancel(CancelBookingRequest $request, Booking $booking): RedirectResponse
     {
         $booking->cancel(UserRole::Customer, $request->validated('cancel_reason'));
+        app(NotificationDispatcher::class)->send(
+            $booking->providerProfile->user,
+            'booking.cancelled',
+            'A customer has cancelled a booking.'
+        );
 
         return redirect()->route('bookings.show', $booking)->with('status', $booking->is_late_cancellation
             ? 'Your booking is cancelled. It was within '.Booking::freeCancellationHours().' hours of the start, so it is marked as a late cancellation.'

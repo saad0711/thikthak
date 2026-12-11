@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\Quotation;
 use App\Models\ServiceRequest;
+use App\Services\NotificationDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -19,6 +20,11 @@ class QuotationController extends Controller
         Gate::authorize('accept', $quotation);
 
         $booking = $quotation->accept();
+        app(NotificationDispatcher::class)->send(
+        $booking->providerProfile->user,
+        'quotation.accepted',
+        'Your quotation has been accepted by the customer.'
+    );
 
         return redirect()
             ->route('requests.show', $serviceRequest)
