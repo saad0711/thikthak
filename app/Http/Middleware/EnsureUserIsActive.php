@@ -16,13 +16,13 @@ class EnsureUserIsActive
     {
         $user = $request->user();
 
-        if ($user && ! $user->is_active) {
+        // Deactivated, or suspended or banned by an admin (F20) while logged in.
+        if ($user && ($blocked = $user->accessBlockedMessage())) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')
-                ->withErrors(['email' => 'This account has been deactivated.']);
+            return redirect()->route('login')->withErrors(['email' => $blocked]);
         }
 
         return $next($request);

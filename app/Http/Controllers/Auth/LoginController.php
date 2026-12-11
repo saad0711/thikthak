@@ -29,10 +29,11 @@ class LoginController extends Controller
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
-        if (! $request->user()->is_active) {
+        // Deactivated (account settings), or suspended or banned by an admin (F20).
+        if ($blocked = $request->user()->accessBlockedMessage()) {
             Auth::logout();
 
-            throw ValidationException::withMessages(['email' => 'This account has been deactivated.']);
+            throw ValidationException::withMessages(['email' => $blocked]);
         }
 
         $request->session()->regenerate();

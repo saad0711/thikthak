@@ -17,6 +17,7 @@ trait HasDiscovery
 {
     /**
      * Business rule: only verified, active providers with a service area can be found.
+     * Suspended or banned providers (F20) can't be found, booked or sent instant jobs.
      *
      * The verified() scope and isVerified() come from F17's HasVerification trait;
      * `verified_at` is set when an admin approves the provider's NID.
@@ -30,7 +31,8 @@ trait HasDiscovery
             ->verified()
             ->whereHas('user', fn (Builder $user) => $user
                 ->where('role', UserRole::Provider->value)
-                ->where('is_active', true));
+                ->where('is_active', true)
+                ->notSuspended());
     }
 
     /**
@@ -80,7 +82,8 @@ trait HasDiscovery
         return $this->hasServiceArea()
             && $this->isVerified()
             && $this->user?->isProvider()
-            && $this->user->is_active;
+            && $this->user->is_active
+            && ! $this->user->isSuspended();
     }
 
     /**

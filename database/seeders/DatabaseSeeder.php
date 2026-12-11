@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             QuotationSeeder::class,
             DemoProvidersSeeder::class,
             BookingSeeder::class,
+            AnalyticsDemoSeeder::class,
         ]);
     }
 }

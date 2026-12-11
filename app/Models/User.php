@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Models\Concerns\HasModeration;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,14 +19,15 @@ use Illuminate\Support\Facades\Storage;
  * A customer, provider or admin account.
  *
  * `role` and `is_active` are deliberately not fillable, so a form can never
- * make someone an admin or reactivate a suspended account.
+ * make someone an admin or reactivate a suspended account. Suspensions and
+ * bans (F20) live in the HasModeration trait.
  */
 #[Fillable(['name', 'email', 'phone', 'password', 'area', 'address', 'avatar_path'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasModeration, Notifiable;
 
     /**
      * Get the attributes that should be cast.

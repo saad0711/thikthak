@@ -41,5 +41,7 @@
         <a href="{{ route('admin.services.create') }}" class="btn-secondary">Add a service</a>
         <a href="{{ route('admin.verifications.index') }}" class="btn-secondary">Review provider verifications</a>
         <a href="{{ route('admin.payments.index') }}" class="btn-secondary">Payments and refunds</a>
+        <a href="{{ route('admin.analytics') }}" class="btn-secondary">Analytics</a>
+        <a href="{{ route('admin.users.index') }}" class="btn-secondary">Users and moderation</a>
     </div>
 @endsection
