@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Bookings\CancelBookingRequest;
 use App\Models\Booking;
+use App\Services\NotificationDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -51,6 +52,11 @@ class BookingController extends Controller
     public function cancel(CancelBookingRequest $request, Booking $booking): RedirectResponse
     {
         $booking->cancel(UserRole::Provider, $request->validated('cancel_reason'));
+        app(NotificationDispatcher::class)->send(
+            $booking->customer,
+            'booking.cancelled',
+            'Your provider has cancelled the booking.'
+        );
 
         return redirect()->route('provider.bookings.index')
             ->with('status', 'The booking is cancelled and the customer\'s slot is released. This lowers your reliability score.');
