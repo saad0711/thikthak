@@ -34,6 +34,7 @@ use App\Http\Controllers\Provider\VerificationController as ProviderVerification
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\CertificationController;
 use App\Http\Controllers\PortfolioItemController;
+use App\Http\Controllers\ProviderComparisonController;
 use App\Http\Controllers\ProviderDiscoveryController;
 use App\Http\Controllers\ProviderProfileController;
 use App\Http\Controllers\ProviderServiceController;
@@ -41,9 +42,12 @@ use App\Http\Controllers\ServiceAreaController;
 use App\Http\Controllers\VerificationDocumentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationPreferenceController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -60,6 +64,8 @@ Route::get('/categories/{category:slug}', [CatalogController::class, 'category']
 // F2: Location-based provider discovery (list and map)
 Route::get('/providers', [ProviderDiscoveryController::class, 'index'])->name('providers.index');
 // F13: Public provider profile
+// F3: compare 2–4 providers side by side (before /providers/{providerProfile})
+Route::get('/providers/compare', [ProviderComparisonController::class, 'show'])->name('providers.compare');
 Route::get('/providers/{providerProfile}', [ProviderProfileController::class, 'show'])
     ->name('providers.show');
 
@@ -135,6 +141,9 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
         Route::get('/bookings/{booking}/book-again', [BookingController::class, 'again'])->name('bookings.again');
 
+        // F15: the customer confirms the job is done
+        Route::post('/bookings/{booking}/confirm', [JobStatusController::class, 'confirm'])->name('bookings.confirm');
+
         // F6: Instant service booking
         Route::get('/instant', [InstantBookingController::class, 'create'])->name('instant.create');
         Route::post('/instant', [InstantBookingController::class, 'store'])->name('instant.store');
@@ -164,6 +173,10 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('/bookings', [ProviderBookingController::class, 'index'])->name('bookings.index');
         Route::post('/bookings/{booking}/cancel', [ProviderBookingController::class, 'cancel'])->name('bookings.cancel');
         Route::post('/bookings/{booking}/complete', [ProviderBookingController::class, 'complete'])->name('bookings.complete');
+
+        // F15: one job, its timeline and the next status step
+        Route::get('/bookings/{booking}', [JobStatusController::class, 'show'])->name('bookings.show');
+        Route::patch('/bookings/{booking}/status', [JobStatusController::class, 'update'])->name('bookings.status');
 
         // F6: Instant jobs offered to this provider
         Route::get('/instant', [InstantJobController::class, 'index'])->name('instant.index');
@@ -259,6 +272,22 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         ->name('messages.store');
     Route::get('/messages/{conversation}/poll', [MessageController::class, 'poll'])->name('messages.poll');
     Route::get('/messages/{message}/attachment', [MessageController::class, 'attachment'])->name('messages.attachment');
+    // F11: Real-Time Notification Center
+
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->name('notifications.read');
+    
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
+    
+    Route::get('/notification-preferences', [NotificationPreferenceController::class, 'edit'])
+        ->name('notification-preferences.edit');
+    
+    Route::put('/notification-preferences', [NotificationPreferenceController::class, 'update'])
+        ->name('notification-preferences.update');
 });
 
 // ---------- F8: Payment gateway callbacks ----------

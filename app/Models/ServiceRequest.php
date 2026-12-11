@@ -94,6 +94,16 @@ class ServiceRequest extends Model
     }
 
     /**
+     * F3: each provider's first response to this request, used for response time.
+     *
+     * @return HasMany<ServiceRequestProviderResponse, $this>
+     */
+    public function providerResponses(): HasMany
+    {
+        return $this->hasMany(ServiceRequestProviderResponse::class);
+    }
+
+    /**
      * Quotations submitted by providers in response to this request (F5).
      *
      * @return HasMany<Quotation, $this>

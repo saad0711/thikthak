@@ -69,6 +69,18 @@
             </div>
         @endif
 
+        {{-- F3: the compare bar. The checkboxes on each result belong to this form. --}}
+        @if ($results->total() >= \App\Http\Controllers\ProviderComparisonController::MIN)
+            <form id="compare-form" method="GET" action="{{ route('providers.compare') }}"
+                  class="sticky top-2 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm">
+                @if ($service)
+                    <input type="hidden" name="service" value="{{ $service->id }}">
+                @endif
+                <span id="compare-count" class="text-teal-900">Tick 2 to 4 providers to compare them side by side.</span>
+                <button type="submit" id="compare-button" class="btn-primary" disabled>Compare selected</button>
+            </form>
+        @endif
+
         <div class="mt-4 space-y-3">
             @forelse ($results as $result)
                 @php($profile = $result->profile)
@@ -118,6 +130,11 @@
                             <a href="{{ route('login') }}" class="btn-primary">Log in to book</a>
                         @endauth
                         <a href="{{ route('providers.show', $profile) }}" class="btn-secondary">View profile</a>
+                        {{-- F3: tick 2–4 providers, then compare them side by side. --}}
+                        <label class="flex items-center gap-2 text-sm text-stone-700">
+                            <input type="checkbox" name="providers[]" value="{{ $profile->id }}" form="compare-form" class="compare-pick rounded border-stone-300">
+                            Compare
+                        </label>
                     </div>
                 </article>
             @empty
@@ -168,6 +185,22 @@
                     }
                 );
             });
+
+            // F3: allow 2–4 ticked providers.
+            var picks = document.querySelectorAll('.compare-pick');
+            var compareButton = document.getElementById('compare-button');
+            var compareCount = document.getElementById('compare-count');
+            function updateCompare() {
+                var ticked = Array.prototype.filter.call(picks, function (box) { return box.checked; }).length;
+                picks.forEach(function (box) { box.disabled = !box.checked && ticked >= 4; });
+                if (compareButton) {
+                    compareButton.disabled = ticked < 2;
+                    compareCount.textContent = ticked === 0
+                        ? 'Tick 2 to 4 providers to compare them side by side.'
+                        : ticked + ' selected' + (ticked < 2 ? ', tick at least one more.' : (ticked >= 4 ? ' (the most you can compare).' : '.'));
+                }
+            }
+            picks.forEach(function (box) { box.addEventListener('change', updateCompare); });
 
             var mapBox = document.getElementById('providers-map');
             if (!mapBox || typeof L === 'undefined') {

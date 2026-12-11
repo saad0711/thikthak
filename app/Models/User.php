@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Models\Concerns\HasF11Notifications;
 use App\Models\Concerns\HasModeration;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\Storage;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasModeration, Notifiable;
+    use HasF11Notifications, HasFactory, HasModeration, Notifiable;
 
     /**
      * Get the attributes that should be cast.

@@ -9,6 +9,7 @@ use App\Enums\UserRole;
 use App\Support\Money;
 use Carbon\CarbonInterface;
 use Database\Factories\BookingFactory;
+use App\Models\Concerns\HasJobTracking;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,11 +27,14 @@ use LogicException;
  * The F7 time rules (24-hour free cancellation, when rescheduling closes) live
  * here. Checking that a slot is actually free needs a database lock, so that
  * part is in App\Services\BookingScheduler.
+ *
+ * F15 Job Status Tracking adds the status steps, start code and timeline
+ * through the HasJobTracking trait.
  */
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
-    use HasFactory;
+    use HasFactory, HasJobTracking;
 
     protected $fillable = [
         'service_request_id',
@@ -42,11 +46,17 @@ class Booking extends Model
         'agreed_price',
         'discount',
         'status',
-        'start_code_hash',
         'cancelled_at',
         'cancelled_by',
         'is_late_cancellation',
     ];
+
+    /**
+     * Only the customer may see the start code, so it never goes out in JSON.
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['start_code'];
 
     /**
      * New bookings start as Confirmed.
@@ -70,6 +80,9 @@ class Booking extends Model
             'cancelled_at' => 'datetime',
             'cancelled_by' => UserRole::class,
             'is_late_cancellation' => 'boolean',
+            'start_code' => 'encrypted',
+            'completed_at' => 'datetime',
+            'customer_confirmed_at' => 'datetime',
         ];
     }
 
@@ -157,26 +170,28 @@ class Booking extends Model
     }
 
     /**
-     * Business rule: the provider can mark the job done once its start time
-     * has come. (F15 Job Status Tracking adds the stages in between.)
+     * Business rule (F15): the provider can mark the job done only once it is
+     * In progress, which needs the customer's start code.
      */
     public function canBeCompleted(): bool
     {
-        return $this->status->isActive() && $this->isScheduled() && ! $this->scheduled_start->isFuture();
+        return $this->status === BookingStatus::InProgress;
     }
 
     /**
      * The job is done: the booking becomes Completed, the customer's request
      * is closed as Completed, and the customer can pay (F8).
      */
-    public function complete(): void
+    public function complete(?string $note = null): void
     {
         if (! $this->canBeCompleted()) {
-            throw new LogicException('Only a booking whose start time has come can be marked done.');
+            throw new LogicException('Only a job in progress can be marked done.');
         }
 
         $this->status = BookingStatus::Completed;
+        $this->completed_at = now();
         $this->save();
+        $this->recordStatus(BookingStatus::Completed, $note);
 
         $request = $this->serviceRequest;
         if ($request->status->canMoveTo(ServiceRequestStatus::Completed)) {
@@ -241,7 +256,8 @@ class Booking extends Model
      */
     public function canBeRescheduled(): bool
     {
-        return $this->isUpcoming() && $this->isInFreeCancellationWindow();
+        // F15: once the provider has set off, the job can't be moved.
+        return $this->isUpcoming() && ! $this->isUnderway() && $this->isInFreeCancellationWindow();
     }
 
     /**

@@ -49,6 +49,42 @@
                         <p class="mt-1 text-stone-600">"{{ $booking->cancel_reason }}"</p>
                     @endif
                 </section>
+            @else
+                {{-- F15: job progress, the start code and confirming the job is done. --}}
+                <section class="card" id="progress">
+                    <h2 class="font-semibold">Job progress</h2>
+
+                    @if ($booking->status->isActive() && $booking->status !== \App\Enums\BookingStatus::InProgress)
+                        <div class="mt-3 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3">
+                            <p class="text-sm text-teal-900">Your start code</p>
+                            <p class="mt-1 font-mono text-3xl font-bold tracking-[0.4em] text-teal-900">{{ $booking->start_code }}</p>
+                            <p class="mt-1 text-xs text-teal-800">Give this code to {{ $booking->providerProfile->user->name }} when they arrive. They need it to start the job, so don't share it before then.</p>
+                        </div>
+                    @endif
+
+                    <ol class="mt-4 space-y-3 border-l-2 border-teal-200 pl-4">
+                        @foreach ($booking->timeline() as $step)
+                            <li>
+                                <p class="text-sm font-medium text-stone-900">{{ $step['label'] }}</p>
+                                <p class="text-xs text-stone-500">{{ $step['at']->format('j M Y, g:i a') }}</p>
+                                @if ($step['note'])
+                                    <p class="mt-0.5 text-sm text-stone-700">"{{ $step['note'] }}"</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
+
+                    @if ($booking->awaitsCustomerConfirmation())
+                        <form method="POST" action="{{ route('bookings.confirm', $booking) }}" class="mt-4 rounded-lg bg-stone-50 p-4">
+                            @csrf
+                            <p class="text-sm text-stone-700">
+                                Is the job done? Please confirm. If you don't, it confirms itself on
+                                {{ $booking->autoConfirmsAt()->format('j M, g:i a') }}.
+                            </p>
+                            <button type="submit" class="btn-primary mt-3">Confirm the job is done</button>
+                        </form>
+                    @endif
+                </section>
             @endif
 
             {{-- F8: pay for the job once the provider marks it done. --}}

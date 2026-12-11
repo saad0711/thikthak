@@ -55,7 +55,7 @@ class SslCommerzGatewayTest extends TestCase
             'request_mode' => ServiceRequestMode::Direct,
         ]);
         $this->booking = Booking::factory()->for($request)->for($provider, 'providerProfile')
-            ->at(CarbonImmutable::parse('2026-12-04 10:00'))->create(['agreed_price' => 1100]);
+            ->at(CarbonImmutable::parse('2026-12-04 10:00'))->inProgress()->create(['agreed_price' => 1100]);
         $this->booking->complete();
     }
 
