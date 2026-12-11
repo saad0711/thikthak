@@ -14,7 +14,7 @@
                     Prices for {{ $service->name }}.
                 @endif
                 <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-800">Highlighted</span> is the best in each row.
-                Every figure comes from real bookings, quotes and responses.
+                Every figure comes from real bookings, quotes, reviews and responses.
             </p>
         </div>
         <a href="{{ $serviceRequest ? route('requests.show', $serviceRequest) : url()->previous() }}" class="btn-secondary">Back</a>

@@ -39,6 +39,7 @@ use App\Http\Controllers\PromoRedemptionController;
 use App\Http\Controllers\ProviderComparisonController;
 use App\Http\Controllers\ProviderDiscoveryController;
 use App\Http\Controllers\ProviderProfileController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ProviderServiceController;
 use App\Http\Controllers\ServiceAreaController;
 use App\Http\Controllers\VerificationDocumentController;
@@ -149,6 +150,9 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         // F9: apply a promo code before paying
         Route::post('/bookings/{booking}/promo-code', [PromoRedemptionController::class, 'store'])->name('bookings.promo.store');
 
+        // F10: review a completed, paid booking
+        Route::post('/bookings/{booking}/reviews', [ReviewController::class, 'store'])->name('bookings.reviews.store');
+
         // F6: Instant service booking
         Route::get('/instant', [InstantBookingController::class, 'create'])->name('instant.create');
         Route::post('/instant', [InstantBookingController::class, 'store'])->name('instant.store');
@@ -182,6 +186,9 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         // F15: one job, its timeline and the next status step
         Route::get('/bookings/{booking}', [JobStatusController::class, 'show'])->name('bookings.show');
         Route::patch('/bookings/{booking}/status', [JobStatusController::class, 'update'])->name('bookings.status');
+
+        // F10: reply once to a review
+        Route::post('/reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
 
         // F6: Instant jobs offered to this provider
         Route::get('/instant', [InstantJobController::class, 'index'])->name('instant.index');

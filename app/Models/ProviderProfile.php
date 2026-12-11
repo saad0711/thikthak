@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * F5 HasQuotations (quotations, bookings relation),
  * F2 HasDiscovery (distance, who can be found), F7 HasBookings (free slots,
  * reliability), F6/F8 HasInstantJobs (instant-job offers, payments received)
- * and F3 HasReputation (jobs done, response time).
+ * and F3/F10 HasReputation (reviews, average rating, jobs done, response time).
  */
 class ProviderProfile extends Model
 {

@@ -7,6 +7,7 @@ use App\Enums\ServiceRequestStatus;
 use App\Models\Booking;
 use App\Models\ProviderProfile;
 use App\Models\Quotation;
+use App\Models\Review;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestProviderResponse;
@@ -128,16 +129,19 @@ class ProviderComparisonTest extends TestCase
             ->assertOk()->assertDontSee('Quote total')->assertDontSee('৳1,500');
     }
 
-    public function test_jobs_done_come_from_real_bookings_and_ratings_wait_for_f10(): void
+    public function test_ratings_and_jobs_done_come_from_real_reviews_and_bookings(): void
     {
-        $busy = $this->provider('Ayesha Plumbing');
+        $rated = $this->provider('Ayesha Plumbing');
         $new = $this->provider('Bari Fixers');
 
-        Booking::factory()->for($busy, 'providerProfile')->create(['status' => \App\Enums\BookingStatus::Completed]);
-        Booking::factory()->for($busy, 'providerProfile')->create();
+        $booking = Booking::factory()->for($rated, 'providerProfile')->completed(true)->create();
+        Booking::factory()->for($rated, 'providerProfile')->create();
+        Review::create(['booking_id' => $booking->id, 'customer_id' => $booking->customer_id, 'provider_profile_id' => $rated->id,
+            'quality_score' => 5, 'punctuality_score' => 4, 'value_score' => 3]);
 
-        $this->compare([$busy, $new])->assertOk()
-            ->assertSee('No ratings yet')
+        $this->compare([$rated, $new])->assertOk()
+            ->assertSee('4.0/5 (1 review)')
+            ->assertSee('No reviews yet')
             ->assertSeeInOrder(['Jobs completed', '1', '0']);
     }
 

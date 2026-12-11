@@ -96,7 +96,7 @@ class BookingController extends Controller
         Gate::authorize('view', $booking);
 
         return view('bookings.show', [
-            'booking' => $booking->load(['serviceRequest.service.category', 'providerProfile.user', 'statusUpdates', 'promoRedemption.promoCode']),
+            'booking' => $booking->load(['serviceRequest.service.category', 'providerProfile.user', 'statusUpdates', 'review', 'promoRedemption.promoCode']),
         ]);
     }
 

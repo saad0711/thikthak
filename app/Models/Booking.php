@@ -11,6 +11,7 @@ use Carbon\CarbonInterface;
 use Database\Factories\BookingFactory;
 use App\Models\Concerns\HasJobTracking;
 use App\Models\Concerns\HasPromoCode;
+use App\Models\Concerns\HasReview;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -30,12 +31,12 @@ use LogicException;
  * part is in App\Services\BookingScheduler.
  *
  * Other features add their behaviour through traits: F15 HasJobTracking
- * (status steps, start code, timeline) and F9 HasPromoCode.
+ * (status steps, start code, timeline), F9 HasPromoCode and F10 HasReview.
  */
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
-    use HasFactory, HasJobTracking, HasPromoCode;
+    use HasFactory, HasJobTracking, HasPromoCode, HasReview;
 
     protected $fillable = [
         'service_request_id',

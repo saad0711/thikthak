@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\ReplyToReviewRequest;
+use App\Http\Requests\StoreReviewRequest;
+use App\Models\Booking;
+use App\Models\Review;
+use Illuminate\Http\RedirectResponse;
+
+/**
+ * F10 Ratings & Reviews: the customer reviews a completed, paid booking once,
+ * and the provider can reply once.
+ */
+class ReviewController extends Controller
+{
+    public function store(StoreReviewRequest $request, Booking $booking): RedirectResponse
+    {
+        abort_unless($booking->customer_id === $request->user()->id, 403);
+
+        if ($booking->review()->exists()) {
+            return back()->with('error', 'You have already reviewed this booking.');
+        }
+
+        abort_unless($booking->canBeReviewed(), 403, 'You can review a booking once the job is done, confirmed and paid.');
+
+        $booking->review()->create([
+            ...$request->validated(),
+            'customer_id' => $booking->customer_id,
+            'provider_profile_id' => $booking->provider_profile_id,
+        ]);
+
+        return redirect()->route('bookings.show', $booking)->with('status', 'Thanks, your review is posted.');
+    }
+
+    public function reply(ReplyToReviewRequest $request, Review $review): RedirectResponse
+    {
+        abort_unless($review->canBeRepliedToBy($request->user()->providerProfile), 403, 'You can reply once to reviews of your own work.');
+
+        $review->reply($request->validated('provider_reply'));
+
+        return redirect()->to(route('providers.show', $review->provider_profile_id).'#reviews')
+            ->with('status', 'Your reply is posted.');
+    }
+}

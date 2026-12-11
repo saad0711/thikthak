@@ -111,13 +111,13 @@ class ProviderComparisonController extends Controller
             })];
         }
 
-        // Ratings arrive with F10 (Sprint 4). Until then every provider reads "No ratings yet".
         $rows[] = ['label' => 'Average rating', 'best' => 'max', 'cells' => $cells(function (ProviderProfile $provider) {
             $rating = $provider->averageRating();
+            $count = $provider->visibleReviews()->count();
 
             return $rating !== null
-                ? ['text' => number_format($rating, 1).'/5', 'value' => $rating]
-                : ['text' => 'No ratings yet', 'value' => null];
+                ? ['text' => number_format($rating, 1).'/5 ('.$count.' '.str('review')->plural($count).')', 'value' => $rating]
+                : ['text' => 'No reviews yet', 'value' => null];
         })];
 
         $rows[] = ['label' => 'Jobs completed', 'best' => 'max', 'cells' => $cells(fn (ProviderProfile $provider) => [

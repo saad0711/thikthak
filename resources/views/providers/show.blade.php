@@ -27,8 +27,15 @@
                 <p class="text-gray-700">Works in {{ $profile->area_name }}, within {{ $profile->radius_km }} km</p>
             @endif
 
-            {{-- F17: verified badge. F10 will show the average rating here. --}}
-            <div class="mt-2"><x-verified-badge :profile="$profile" /></div>
+            {{-- F17: verified badge. F10: average rating from visible reviews. --}}
+            @php($average = $profile->averageRating())
+            @php($reviewCount = $visibleReviews->count())
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                <x-verified-badge :profile="$profile" />
+                <span class="text-sm text-gray-700">
+                    {{ $average !== null ? number_format($average, 1).'/5 from '.$reviewCount.' '.str('review')->plural($reviewCount) : 'No reviews yet' }}
+                </span>
+            </div>
         </div>
 
         {{-- F7: customers book a free slot from here. --}}
@@ -70,6 +77,51 @@
                 @endforeach
             </ul>
         @endif
+    </section>
+
+    {{-- F10: ratings and reviews. Only visible reviews are shown and counted. --}}
+    <section class="bg-white p-5 rounded shadow" id="reviews">
+        <h2 class="text-lg font-semibold mb-2">Ratings and reviews</h2>
+
+        @if ($visibleReviews->isNotEmpty())
+            @php($breakdown = $profile->ratingBreakdown())
+            <p class="mb-3 text-sm text-gray-600">
+                Quality {{ number_format($breakdown['quality'], 1) }} ·
+                Punctuality {{ number_format($breakdown['punctuality'], 1) }} ·
+                Value {{ number_format($breakdown['value'], 1) }}
+            </p>
+        @endif
+
+        @php($isOwner = auth()->check() && auth()->user()->providerProfile?->is($profile))
+
+        @forelse ($visibleReviews as $review)
+            <article class="border-t py-3 first:border-t-0">
+                <p class="font-medium">
+                    {{ $review->customer->name }}
+                    <span class="text-sm font-normal text-gray-600">{{ number_format($review->overallScore(), 1) }}/5 · {{ $review->created_at->format('j M Y') }}</span>
+                </p>
+                <p class="text-sm text-gray-600">Quality {{ $review->quality_score }}/5 · Punctuality {{ $review->punctuality_score }}/5 · Value {{ $review->value_score }}/5</p>
+
+                @if ($review->comment)
+                    <p class="mt-2 whitespace-pre-line">{{ $review->comment }}</p>
+                @endif
+
+                @if ($review->provider_reply)
+                    <div class="mt-3 rounded bg-teal-50 p-3 text-sm">
+                        <strong>Reply from {{ $profile->user->name }}:</strong> {{ $review->provider_reply }}
+                    </div>
+                @elseif ($isOwner)
+                    {{-- The provider can reply once to each review. --}}
+                    <form method="POST" action="{{ route('provider.reviews.reply', $review) }}" class="mt-3 space-y-2">
+                        @csrf
+                        <x-textarea label="Your reply (you can reply once)" name="provider_reply" rows="2" maxlength="1000" required />
+                        <button type="submit" class="btn-secondary">Post reply</button>
+                    </form>
+                @endif
+            </article>
+        @empty
+            <p class="text-gray-600">No reviews yet.</p>
+        @endforelse
     </section>
 
     {{-- Certifications (title, issuer, year only. The files stay private.) --}}

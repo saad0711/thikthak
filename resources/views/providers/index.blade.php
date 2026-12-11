@@ -103,7 +103,9 @@
                             @if ($profile->years_experience !== null)
                                 {{ $profile->years_experience }} {{ Str::plural('year', $profile->years_experience) }} of experience ·
                             @endif
-                            No ratings yet
+                            {{-- F10: the average rating from visible reviews. --}}
+                            @php($rating = $profile->averageRating())
+                            {{ $rating !== null ? number_format($rating, 1).'/5 rating' : 'No ratings yet' }}
                         </p>
 
                         @if ($profile->services->isNotEmpty())

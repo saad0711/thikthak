@@ -148,6 +148,39 @@
                     <p class="mt-1 text-stone-600">You can pay once {{ $booking->providerProfile->user->name }} marks the job done.</p>
                 </section>
             @endif
+
+            {{-- F10: review the job once it is done, confirmed and paid. --}}
+            @if ($booking->review)
+                @php($review = $booking->review)
+                <section class="card text-sm" id="review">
+                    <h2 class="font-semibold">Your review</h2>
+                    <p class="mt-2 text-stone-700">
+                        Quality {{ $review->quality_score }}/5 · Punctuality {{ $review->punctuality_score }}/5 · Value {{ $review->value_score }}/5
+                    </p>
+                    @if ($review->comment)
+                        <p class="mt-2 whitespace-pre-line text-stone-700">{{ $review->comment }}</p>
+                    @endif
+                    @if ($review->provider_reply)
+                        <p class="mt-3 rounded bg-teal-50 p-3"><strong>Reply from {{ $booking->providerProfile->user->name }}:</strong> {{ $review->provider_reply }}</p>
+                    @endif
+                </section>
+            @elseif ($booking->canBeReviewed())
+                <section class="card" id="review">
+                    <h2 class="font-semibold">Rate {{ $booking->providerProfile->user->name }}</h2>
+                    <form method="POST" action="{{ route('bookings.reviews.store', $booking) }}" class="mt-4 space-y-4">
+                        @csrf
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            @foreach (['quality_score' => 'Quality', 'punctuality_score' => 'Punctuality', 'value_score' => 'Value for money'] as $field => $label)
+                                <x-select :label="$label" :name="$field" :options="[5 => '5 · Excellent', 4 => '4 · Good', 3 => '3 · OK', 2 => '2 · Poor', 1 => '1 · Bad']" placeholder="Choose" required />
+                            @endforeach
+                        </div>
+                        <x-textarea label="Comment (optional)" name="comment" rows="3" maxlength="2000" />
+                        <button type="submit" class="btn-primary">Post review</button>
+                    </form>
+                </section>
+            @elseif ($booking->status === \App\Enums\BookingStatus::Completed && ! $booking->customer_confirmed_at)
+                <p class="text-sm text-stone-500">You can rate this job once you confirm it is done and pay for it.</p>
+            @endif
         </div>
 
         <aside class="space-y-6">
