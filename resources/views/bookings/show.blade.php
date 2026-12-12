@@ -1,0 +1,199 @@
+@extends('layouts.app')
+
+@section('title', 'Booking with '.$booking->providerProfile->user->name)
+
+{{-- F7: one booking, with reschedule, cancel and book-again actions. --}}
+@section('content')
+    @php($serviceRequest = $booking->serviceRequest)
+
+    <nav class="text-sm text-stone-500">
+        <a href="{{ route('bookings.index') }}" class="hover:text-stone-800">My bookings</a> /
+        <span class="text-stone-800">{{ $serviceRequest->service->name }}</span>
+    </nav>
+
+    <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <h1 class="page-title">{{ $serviceRequest->service->name }} with {{ $booking->providerProfile->user->name }}</h1>
+            <p class="mt-1 text-sm text-stone-600">{{ $booking->timeLabel() }}</p>
+        </div>
+        <div class="flex items-center gap-2">
+            @if ($booking->is_late_cancellation)
+                <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-medium text-amber-800">Late cancellation</span>
+            @endif
+            <x-status-badge :status="$booking->status" class="text-sm" />
+        </div>
+    </div>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-3">
+        <div class="space-y-6 lg:col-span-2">
+            <section class="card">
+                <h2 class="font-semibold">The job</h2>
+                <p class="mt-2 whitespace-pre-line text-sm text-stone-700">{{ $serviceRequest->description }}</p>
+                <p class="mt-3 text-xs text-stone-500">
+                    {{ $serviceRequest->service->category->name }} · {{ $serviceRequest->area_name }} ·
+                    <a href="{{ route('requests.show', $serviceRequest) }}" class="link">View the request</a>
+                </p>
+            </section>
+
+            @if ($booking->status === \App\Enums\BookingStatus::Cancelled)
+                <section class="card text-sm">
+                    <h2 class="font-semibold">Cancelled</h2>
+                    <p class="mt-2 text-stone-700">
+                        By the {{ $booking->cancelled_by === \App\Enums\UserRole::Provider ? 'provider' : 'customer' }}
+                        on {{ $booking->cancelled_at->format('j M Y, g:i a') }}.
+                        @if ($booking->is_late_cancellation)
+                            This was within {{ \App\Models\Booking::freeCancellationHours() }} hours of the start.
+                        @endif
+                    </p>
+                    @if ($booking->cancel_reason)
+                        <p class="mt-1 text-stone-600">"{{ $booking->cancel_reason }}"</p>
+                    @endif
+                </section>
+            @else
+                {{-- F15: job progress, the start code and confirming the job is done. --}}
+                <section class="card" id="progress">
+                    <h2 class="font-semibold">Job progress</h2>
+
+                    @if ($booking->status->isActive() && $booking->status !== \App\Enums\BookingStatus::InProgress)
+                        <div class="mt-3 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3">
+                            <p class="text-sm text-teal-900">Your start code</p>
+                            <p class="mt-1 font-mono text-3xl font-bold tracking-[0.4em] text-teal-900">{{ $booking->start_code }}</p>
+                            <p class="mt-1 text-xs text-teal-800">Give this code to {{ $booking->providerProfile->user->name }} when they arrive. They need it to start the job, so don't share it before then.</p>
+                        </div>
+                    @endif
+
+                    <ol class="mt-4 space-y-3 border-l-2 border-teal-200 pl-4">
+                        @foreach ($booking->timeline() as $step)
+                            <li>
+                                <p class="text-sm font-medium text-stone-900">{{ $step['label'] }}</p>
+                                <p class="text-xs text-stone-500">{{ $step['at']->format('j M Y, g:i a') }}</p>
+                                @if ($step['note'])
+                                    <p class="mt-0.5 text-sm text-stone-700">"{{ $step['note'] }}"</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
+
+                    @if ($booking->awaitsCustomerConfirmation())
+                        <form method="POST" action="{{ route('bookings.confirm', $booking) }}" class="mt-4 rounded-lg bg-stone-50 p-4">
+                            @csrf
+                            <p class="text-sm text-stone-700">
+                                Is the job done? Please confirm. If you don't, it confirms itself on
+                                {{ $booking->autoConfirmsAt()->format('j M, g:i a') }}.
+                            </p>
+                            <button type="submit" class="btn-primary mt-3">Confirm the job is done</button>
+                        </form>
+                    @endif
+                </section>
+            @endif
+
+            {{-- F8: pay for the job once the provider marks it done. --}}
+            @if ($booking->status === \App\Enums\BookingStatus::Completed)
+                @php($settled = $booking->settledPayment())
+                @php($waiting = $booking->pendingPayment())
+                <section class="card" id="payment">
+                    <h2 class="font-semibold">Payment</h2>
+                    @if ($settled)
+                        <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-700">
+                            {{ $settled->amountLabel() }} · {{ $settled->methodLabel() }} · {{ $settled->settled_at->format('j M Y, g:i a') }}
+                            <x-status-badge :status="$settled->status" />
+                        </p>
+                        <div class="mt-4 flex flex-wrap items-center gap-3">
+                            <a href="{{ route('payments.receipt', $settled) }}" class="btn-secondary">Download PDF receipt</a>
+                            <a href="{{ route('payments.show', $settled) }}" class="link text-sm">View payment</a>
+                        </div>
+                    @else
+                        @if ($waiting?->method === \App\Enums\PaymentMethod::Cash)
+                            <p class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                                Waiting for {{ $booking->providerProfile->user->name }} to confirm your cash payment of {{ $waiting->amountLabel() }}.
+                            </p>
+                        @else
+                            <p class="mt-1 text-sm text-stone-600">The job is done. Pay {{ $booking->payableLabel() }} online, or in cash to the provider.</p>
+                        @endif
+                        <div class="mt-4 flex flex-wrap gap-3">
+                            <form method="POST" action="{{ route('payments.store', $booking) }}">
+                                @csrf
+                                <input type="hidden" name="method" value="online">
+                                <button type="submit" class="btn-primary">Pay {{ $booking->payableLabel() }} online</button>
+                            </form>
+                            @unless ($waiting?->method === \App\Enums\PaymentMethod::Cash)
+                                <form method="POST" action="{{ route('payments.store', $booking) }}">
+                                    @csrf
+                                    <input type="hidden" name="method" value="cash">
+                                    <button type="submit" class="btn-secondary">Pay in cash</button>
+                                </form>
+                            @endunless
+                        </div>
+                    @endif
+                </section>
+            @elseif ($booking->canBeCompleted())
+                <section class="card text-sm">
+                    <h2 class="font-semibold">Payment</h2>
+                    <p class="mt-1 text-stone-600">You can pay once {{ $booking->providerProfile->user->name }} marks the job done.</p>
+                </section>
+            @endif
+        </div>
+
+        <aside class="space-y-6">
+            <section class="card">
+                <dl class="space-y-3 text-sm">
+                    <div>
+                        <dt class="text-stone-500">Provider</dt>
+                        <dd class="font-medium"><a href="{{ route('providers.show', $booking->providerProfile) }}" class="link">{{ $booking->providerProfile->user->name }}</a></dd>
+                    </div>
+                    <div>
+                        <dt class="text-stone-500">When</dt>
+                        @if ($booking->isScheduled())
+                            <dd class="font-medium">{{ $booking->scheduled_start->format('l, j F Y') }}</dd>
+                            <dd class="font-medium">{{ $booking->scheduled_start->format('g:i a') }} – {{ $booking->scheduled_end->format('g:i a') }} ({{ $booking->durationMinutes() }} min)</dd>
+                        @else
+                            <dd class="font-medium">{{ $booking->timeLabel() }}</dd>
+                        @endif
+                    </div>
+                    <div>
+                        <dt class="text-stone-500">Price</dt>
+                        <dd class="font-medium">{{ $booking->priceLabel() }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-stone-500">Booked</dt>
+                        <dd class="font-medium">{{ $booking->created_at->format('j M Y, g:i a') }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            @if ($booking->canBeRescheduled())
+                <a href="{{ route('bookings.edit', $booking) }}" class="{{ $booking->isScheduled() ? 'btn-secondary' : 'btn-primary' }} w-full">{{ $booking->isScheduled() ? 'Reschedule' : 'Pick a time' }}</a>
+            @elseif ($booking->isUpcoming())
+                <p class="text-xs text-stone-500">It's less than {{ \App\Models\Booking::freeCancellationHours() }} hours to the start, so this booking can't be moved any more.</p>
+            @endif
+
+            {{-- F12: chat with the provider about this job. --}}
+            @include('conversations.partials.start', [
+                'providerId' => $booking->providerProfile->user_id,
+                'label' => 'Message '.$booking->providerProfile->user->name,
+                'buttonClass' => 'btn-secondary w-full',
+            ])
+
+            @if ($booking->canBeCancelled())
+                <form method="POST" action="{{ route('bookings.cancel', $booking) }}" class="card space-y-3"
+                      onsubmit="return confirm('Cancel this booking?')">
+                    @csrf
+                    <h2 class="font-semibold">Cancel this booking</h2>
+                    @if (! $booking->isScheduled())
+                        <p class="text-sm text-stone-600">Free, since no time is set yet.</p>
+                    @elseif ($booking->isInFreeCancellationWindow())
+                        <p class="text-sm text-stone-600">Free until {{ $booking->scheduled_start->copy()->subHours(\App\Models\Booking::freeCancellationHours())->format('D, j M \a\t g:i a') }}.</p>
+                    @else
+                        <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">It's less than {{ \App\Models\Booking::freeCancellationHours() }} hours to the start, so this will be marked as a late cancellation.</p>
+                    @endif
+                    <x-textarea label="Reason (optional)" name="cancel_reason" rows="2" maxlength="500" />
+                    <button type="submit" class="btn-danger w-full">Cancel booking</button>
+                </form>
+            @endif
+
+            @unless ($booking->isUpcoming())
+                <a href="{{ route('bookings.again', $booking) }}" class="btn-primary w-full">Book again</a>
+            @endunless
+        </aside>
+    </div>
+@endsection

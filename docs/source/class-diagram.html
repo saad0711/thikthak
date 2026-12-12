@@ -1,0 +1,194 @@
+<!doctype html>
+<!--
+  Draws class-diagram.mmd (same folder) as the ThikThak class diagram, using CSE 470 notation.
+
+  To get the PDF, run:  powershell -ExecutionPolicy Bypass -File docs\source\render-class-diagram.ps1
+  To just look at it:  php -S 127.0.0.1:8030 -t docs/source   then open http://127.0.0.1:8030/class-diagram.html
+  (The page must be served over http. Opened straight from disk, the browser blocks it from reading the .mmd file.)
+
+  Needs an internet connection: Mermaid 12.3.0 and its ELK layout load from cdn.jsdelivr.net.
+  After Mermaid draws the diagram, the script below:
+    - colours each class by its cssClass area (thick border = already built)
+    - adds a small solid triangle to each association name, showing which way it reads
+    - moves multiplicities out from under the class boxes
+    - sizes the printed page to the diagram, so it prints on one page
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ThikThak Class Diagram</title>
+<style>
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #fff; color: #1d2127; font-family: "Segoe UI", system-ui, sans-serif; }
+  .sheet { padding: 24px; display: block; width: max-content; }
+  #diagram svg { max-width: none !important; height: auto; display: block; }
+  #error { color: #9b2c2c; font: 16px Consolas, monospace; white-space: pre-wrap; max-width: 900px; }
+  #error:empty { display: none; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div id="diagram"></div>
+  <div id="error"></div>
+</div>
+
+<script type="module">
+  const fail = (msg) => {
+    document.getElementById('error').textContent = msg;
+    document.body.dataset.status = 'failed';
+  };
+  try {
+    if (location.protocol === 'file:') {
+      throw new Error('Open this page through a local server, not straight from disk. Run docs\\source\\render-class-diagram.ps1, '
+        + 'or run "php -S 127.0.0.1:8030 -t docs/source" and open http://127.0.0.1:8030/class-diagram.html');
+    }
+    const res = await fetch('class-diagram.mmd', { cache: 'no-store' });
+    if (!res.ok) throw new Error('Could not load class-diagram.mmd (HTTP ' + res.status + ')');
+    // The diagram has no title block on the page, so drop the source's own title frontmatter.
+    const src = (await res.text()).replace(/^---[\s\S]*?---\s*/, '');
+
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.esm.min.mjs');
+    const { default: elkLayouts } = await import('https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@1.0.2/dist/mermaid-layout-elk.esm.min.mjs');
+    mermaid.registerLayoutLoaders(elkLayouts);
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      look: 'classic',
+      layout: 'elk',
+      securityLevel: 'strict',
+      themeVariables: {
+        fontFamily: 'Segoe UI, system-ui, sans-serif',
+        fontSize: '15px',
+        lineColor: '#4b525c',
+        primaryTextColor: '#1d2127',
+        primaryColor: '#ffffff',
+        primaryBorderColor: '#5b616b',
+      },
+      class: { hideEmptyMembersBox: true },
+      elk: { nodePlacementStrategy: 'NETWORK_SIMPLEX' },
+    });
+    const { svg } = await mermaid.render('classDiagram', src);
+    const holder = document.getElementById('diagram');
+    holder.innerHTML = svg;
+    const el = holder.querySelector('svg');
+
+    // Colour each class box by its area (the cssClass names at the end of the .mmd file).
+    // [fill, border colour, border width]; the "...Built" areas get a thick border.
+    const palette = {
+      account:       ['#eef1f4', '#5b616b', 1.5],
+      accountBuilt:  ['#eef1f4', '#1d2127', 3.5],
+      provider:      ['#e7f3f1', '#0f766e', 1.5],
+      providerBuilt: ['#e7f3f1', '#0b5c55', 3.5],
+      booking:       ['#e8f0fb', '#2c5d9b', 1.5],
+      bookingBuilt:  ['#e8f0fb', '#1d4479', 3.5],
+      money:         ['#fdf3e1', '#8a5300', 1.5],
+      talk:          ['#f1edfb', '#5b3e96', 1.5],
+      trust:         ['#fbecec', '#9b2c2c', 1.5],
+    };
+    el.querySelectorAll('g.node').forEach((node) => {
+      const key = Object.keys(palette).find((k) => node.classList.contains(k));
+      if (!key) return;
+      const [fill, stroke, width] = palette[key];
+      node.querySelectorAll('g.outer-path path').forEach((p) => {
+        if (p.getAttribute('fill') && p.getAttribute('fill') !== 'none') p.setAttribute('fill', fill);
+        p.setAttribute('stroke', stroke);
+        p.setAttribute('stroke-width', width);
+        p.style.stroke = stroke;
+        p.style.strokeWidth = width + 'px';
+        if (p.getAttribute('fill') !== 'none') p.style.fill = fill;
+      });
+    });
+
+    // Bigger, bolder multiplicities so they stay readable when printed.
+    const extra = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+    extra.textContent = 'g.edgeTerminals foreignObject { overflow: visible; } '
+      + 'g.edgeTerminals span.edgeLabel { font-size: 15px !important; font-weight: 700; color: #1d2127; background: rgba(255,255,255,.85); }';
+    el.appendChild(extra);
+
+    // Course notation: a small solid triangle beside each relationship name shows which way it reads.
+    // Each line starts at the class written first in the .mmd, and every name reads first -> second,
+    // so the line's direction where the name sits tells us which way the triangle points.
+    const pathsById = {};
+    el.querySelectorAll('path[data-id]').forEach((p) => { pathsById[p.dataset.id] = p; });
+    el.querySelectorAll('g.edgeLabels > g.edgeLabel').forEach((lab) => {
+      const inner = lab.querySelector('g.label[data-id]');
+      const text = lab.textContent.trim();
+      const path = inner && pathsById[inner.dataset.id];
+      if (!text || !path) return;
+      const m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(lab.getAttribute('transform') || '');
+      if (!m) return;
+      const lx = +m[1], ly = +m[2];
+      const total = path.getTotalLength();
+      let best = 0, bestDist = Infinity;
+      for (let s = 0; s <= total; s += 3) {
+        const pt = path.getPointAtLength(s);
+        const d = (pt.x - lx) ** 2 + (pt.y - ly) ** 2;
+        if (d < bestDist) { bestDist = d; best = s; }
+      }
+      const a = path.getPointAtLength(Math.max(0, best - 6));
+      const b = path.getPointAtLength(Math.min(total, best + 6));
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const tri = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? '▶' : '◀') : (dy >= 0 ? '▼' : '▲');
+      const leaf = [...lab.querySelectorAll('*')].find((n) => n.children.length === 0 && n.textContent.trim() === text);
+      if (!leaf) return;
+      leaf.textContent = tri === '◀' ? tri + ' ' + text : text + ' ' + tri;
+      const fo = lab.querySelector('foreignObject');
+      const w = +fo.getAttribute('width') + 20;
+      fo.setAttribute('width', w);
+      inner.setAttribute('transform', inner.getAttribute('transform').replace(/translate\(([-\d.]+)/, 'translate(' + (-w / 2)));
+    });
+
+    // Draw the edge labels after the class boxes, so a label is never hidden under a box.
+    el.querySelectorAll('g.edgeLabels').forEach((labels) => labels.parentElement.appendChild(labels));
+    const vb = el.viewBox.baseVal;
+    el.setAttribute('width', vb.width);
+    el.setAttribute('height', vb.height);
+    el.style.width = vb.width + 'px';
+    el.style.height = vb.height + 'px';
+
+    // Multiplicities: Mermaid sized them for a smaller font, so re-centre each one on its real text
+    // and move it just outside any class box it overlaps (by the shortest way out).
+    const scale = el.getScreenCTM() ? el.getScreenCTM().a : 1;
+    const nodeBoxes = [...el.querySelectorAll('g.node')].map((n) => {
+      const b = n.getBBox();
+      const mx = n.transform.baseVal.consolidate();
+      const x = (mx ? mx.matrix.e : 0) + b.x, y = (mx ? mx.matrix.f : 0) + b.y;
+      const pad = 5; // keep clear of thick borders too
+      return { x1: x - pad, y1: y - pad, x2: x + b.width + pad, y2: y + b.height + pad };
+    });
+    el.querySelectorAll('g.edgeTerminals').forEach((term) => {
+      const mt = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(term.getAttribute('transform') || '');
+      const inner = term.querySelector('g.inner');
+      const fo = term.querySelector('foreignObject');
+      const span = term.querySelector('span.edgeLabel');
+      if (!mt || !inner || !fo || !span || !span.textContent.trim()) return;
+      const r = span.getBoundingClientRect();
+      const w = r.width / scale + 4, h = r.height / scale;
+      fo.setAttribute('width', w); fo.setAttribute('height', h);
+      fo.style.width = w + 'px'; fo.style.height = h + 'px';
+      inner.setAttribute('transform', `translate(${-w / 2}, ${-h / 2})`);
+      let cx = +mt[1], cy = +mt[2];
+      for (const b of nodeBoxes) {
+        if (cx + w / 2 <= b.x1 || cx - w / 2 >= b.x2 || cy + h / 2 <= b.y1 || cy - h / 2 >= b.y2) continue;
+        const moves = [
+          [-(cx + w / 2 - b.x1), 0], [b.x2 - (cx - w / 2), 0],
+          [0, -(cy + h / 2 - b.y1)], [0, b.y2 - (cy - h / 2)],
+        ].sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
+        cx += moves[0][0]; cy += moves[0][1];
+      }
+      term.setAttribute('transform', `translate(${cx}, ${cy})`);
+    });
+
+    // Size the printed page to the diagram, so it prints on exactly one page.
+    const sheet = document.querySelector('.sheet').getBoundingClientRect();
+    const mm = (px) => (px * 25.4 / 96).toFixed(1);
+    const page = document.createElement('style');
+    page.textContent = `@page { size: ${mm(sheet.width + 2)}mm ${mm(sheet.height + 2)}mm; margin: 0; }`;
+    document.head.append(page);
+    document.body.dataset.status = 'ready';
+  } catch (e) {
+    fail('Could not draw the class diagram: ' + (e && (e.message || e)));
+  }
+</script>
+</body>
+</html>
