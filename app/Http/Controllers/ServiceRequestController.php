@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ServiceRequestMode;
 use App\Enums\ServiceRequestStatus;
 use App\Http\Requests\ServiceRequests\CancelServiceRequestRequest;
 use App\Http\Requests\ServiceRequests\StoreServiceRequestRequest;
 use App\Http\Requests\ServiceRequests\UpdateServiceRequestRequest;
 use App\Models\ServiceCategory;
 use App\Models\ServiceRequest;
+use App\Services\SmartMatcher;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,17 +64,24 @@ class ServiceRequestController extends Controller
             ->with('status', 'Your request is posted. Providers who offer this service can now see it.');
     }
 
-    public function show(ServiceRequest $serviceRequest): View
+    public function show(ServiceRequest $serviceRequest, SmartMatcher $matcher): View
     {
         Gate::authorize('view', $serviceRequest);
 
+        $serviceRequest->load([
+            'service.category',
+            'photos' => $this->photoOrder(),
+            'quotations' => fn ($query) => $query->with(['providerProfile.user', 'items'])->latest(),
+            'booking.providerProfile.user',
+        ]);
+
+        $suggestedProviders = $serviceRequest->request_mode === ServiceRequestMode::Quote && $serviceRequest->canAcceptQuotes()
+            ? $matcher->suggestForRequest($serviceRequest)
+            : collect();
+
         return view('requests.show', [
-            'serviceRequest' => $serviceRequest->load([
-                'service.category',
-                'photos' => $this->photoOrder(),
-                'quotations' => fn ($query) => $query->with(['providerProfile.user', 'items'])->latest(),
-                'booking.providerProfile.user',
-            ]),
+            'serviceRequest' => $serviceRequest,
+            'suggestedProviders' => $suggestedProviders,
         ]);
     }
 

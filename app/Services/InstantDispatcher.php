@@ -33,6 +33,13 @@ use LogicException;
  */
 class InstantDispatcher
 {
+    private readonly SmartMatcher $matcher;
+
+    public function __construct(?SmartMatcher $matcher = null)
+    {
+        $this->matcher = $matcher ?? app(SmartMatcher::class);
+    }
+
     /**
      * @param  array{description: string, area_name: string}  $job
      */
@@ -164,6 +171,7 @@ class InstantDispatcher
         foreach ($batch as $index => $candidate) {
             $request->dispatchOffers()->create([
                 'provider_profile_id' => $candidate['profile']->getKey(),
+                'matching_weights_id' => $candidate['weights_id'],
                 'attempt_number' => $attempt,
                 'rank' => $index + 1,
                 'match_score' => $candidate['score'],
@@ -180,39 +188,19 @@ class InstantDispatcher
      * Who could take the job now: verified, active and online providers who
      * offer the service, whose own travel radius reaches the job, inside the
      * widest search radius, and not busy with another booking at that time.
-     * Each gets a match score from distance and reliability (F18 can replace
-     * these weights).
+     * Ranked by F18 SmartMatcher using the admin-configured MatchingWeights.
      *
      * @param  array<int, int>  $exclude  provider profile ids already offered this job
-     * @return Collection<int, array{profile: ProviderProfile, distance: float, score: float}>
+     * @return Collection<int, array{profile: ProviderProfile, distance: float, score: float, weights_id: int}>
      */
     public function candidates(float $latitude, float $longitude, int $serviceId, array $exclude = []): Collection
     {
         $maxRadius = (float) max(config('thikthak.instant.radius_steps_km'));
-        $weights = config('thikthak.instant.weights');
         $busyFrom = CarbonImmutable::now();
 
-        return ProviderProfile::query()
-            ->discoverable()
-            ->reaching($latitude, $longitude)
-            ->where('is_online', true)
-            ->whereNotIn('id', $exclude)
-            ->whereHas('services', fn ($query) => $query->available()->whereKey($serviceId))
-            ->with(['user', 'services' => fn ($query) => $query->whereKey($serviceId)])
-            ->get()
-            ->map(fn (ProviderProfile $profile) => [
-                'profile' => $profile,
-                'distance' => round((float) $profile->distanceTo($latitude, $longitude), 2),
-            ])
-            ->filter(fn (array $c) => $c['distance'] <= min((float) $c['profile']->radius_km, $maxRadius))
+        return $this->matcher
+            ->rankAt($latitude, $longitude, $serviceId, $exclude, $maxRadius)
             ->reject(fn (array $c) => $this->isBusy($c['profile'], $busyFrom))
-            ->map(fn (array $c) => $c + [
-                'score' => round(
-                    $weights['distance'] * (1 - $c['distance'] / $maxRadius)
-                    + $weights['reliability'] * $c['profile']->reliabilityScore() / 100,
-                    4,
-                ),
-            ])
             ->values();
     }
 

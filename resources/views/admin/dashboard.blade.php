@@ -41,5 +41,6 @@
         <a href="{{ route('admin.services.create') }}" class="btn-secondary">Add a service</a>
         <a href="{{ route('admin.verifications.index') }}" class="btn-secondary">Review provider verifications</a>
         <a href="{{ route('admin.payments.index') }}" class="btn-secondary">Payments and refunds</a>
+        <a href="{{ route('admin.matching.edit') }}" class="btn-secondary">Smart matching weights</a>
     </div>
 @endsection

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * F6: an instant job offered to one provider. The first provider to accept
  * gets the job; App\Services\InstantDispatcher sends the offers in batches.
  */
-#[Fillable(['provider_profile_id', 'attempt_number', 'rank', 'match_score', 'distance_km', 'sent_at', 'expires_at'])]
+#[Fillable(['provider_profile_id', 'matching_weights_id', 'attempt_number', 'rank', 'match_score', 'distance_km', 'sent_at', 'expires_at'])]
 class DispatchOffer extends Model
 {
     /**
@@ -52,6 +52,12 @@ class DispatchOffer extends Model
     public function providerProfile(): BelongsTo
     {
         return $this->belongsTo(ProviderProfile::class);
+    }
+
+    /** @return BelongsTo<MatchingWeights, $this> */
+    public function matchingWeights(): BelongsTo
+    {
+        return $this->belongsTo(MatchingWeights::class);
     }
 
     /**

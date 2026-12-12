@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\MatchingWeightsController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
 use App\Http\Controllers\Admin\ServiceController;
@@ -234,6 +235,11 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         // F8: Payments, commission and refunds
         Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
         Route::post('/payments/{payment}/refund', [AdminPaymentController::class, 'refund'])->name('payments.refund');
+
+        // F18: Smart Matching & Dispatch Engine weights & score inspector
+        Route::get('/matching', [MatchingWeightsController::class, 'edit'])->name('matching.edit');
+        Route::put('/matching', [MatchingWeightsController::class, 'update'])->name('matching.update');
+        Route::post('/matching/reset', [MatchingWeightsController::class, 'reset'])->name('matching.reset');
     });
 
     // F17: NID files, for the admin and the provider who uploaded them

@@ -119,4 +119,26 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Smart matching & dispatch engine (F18)
+    |--------------------------------------------------------------------------
+    */
+
+    'matching' => [
+        'default_weights' => [
+            'distance_weight' => 0.30,
+            'rating_weight' => 0.20,
+            'acceptance_weight' => 0.15,
+            'response_weight' => 0.15,
+            'reliability_weight' => 0.10,
+            'workload_weight' => 0.10,
+        ],
+        // Response times at or above this ceiling receive 0 for the response factor.
+        'max_response_seconds' => 3600,
+        // Active bookings at or above this count receive 0 for the workload factor.
+        'max_workload' => 5,
+        'suggestion_limit' => 5,
+    ],
+
 ];

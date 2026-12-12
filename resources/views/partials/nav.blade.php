@@ -41,6 +41,7 @@
                     <a href="{{ route('admin.services.index') }}" class="{{ $navLink('admin.services.*') }}">Services list</a>
                     <a href="{{ route('admin.verifications.index') }}" class="{{ $navLink('admin.verifications.*') }}">Verifications</a>
                     <a href="{{ route('admin.payments.index') }}" class="{{ $navLink('admin.payments.*') }}">Payments</a>
+                    <a href="{{ route('admin.matching.edit') }}" class="{{ $navLink('admin.matching.*') }}">Matching</a>
                 @endif
             <a href="{{ route('conversations.index') }}" class="{{ $navLink('conversations.*') }}">Messages</a>
             
