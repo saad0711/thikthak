@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -56,17 +57,32 @@ class Service extends Model
         return $this->hasMany(ServiceRequest::class);
     }
 
+    /**
+     * Providers who offer this service (F13).
+     *
+     * @return BelongsToMany<ProviderProfile, $this>
+     */
+    public function providerProfiles(): BelongsToMany
+    {
+        return $this->belongsToMany(ProviderProfile::class, 'provider_service');
+    }
+
     public function priceRangeLabel(): string
     {
         return Money::range($this->price_min, $this->price_max);
     }
 
+    public function isOfferedByProviders(): bool
+    {
+        return $this->providerProfiles()->exists();
+    }
+
     /**
-     * Business rule: a service that customers have already requested can't be deleted.
+     * Business rule: a service that customers have requested or providers offer can't be deleted.
      */
     public function canBeDeleted(): bool
     {
-        return ! $this->serviceRequests()->exists();
+        return ! $this->serviceRequests()->exists() && ! $this->isOfferedByProviders();
     }
 
     #[Scope]

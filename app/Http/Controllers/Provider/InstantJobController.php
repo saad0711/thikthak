@@ -50,6 +50,12 @@ class InstantJobController extends Controller
         try {
             $booking = $dispatchOffer->accept();
         } catch (OfferUnavailable $e) {
+            // They can't take it, so don't keep the customer waiting for their answer.
+            if ($e->providerIsBusy) {
+                $dispatchOffer->decline();
+                $this->dispatcher->advance($dispatchOffer->serviceRequest);
+            }
+
             return redirect()->route('provider.instant.index')->with('error', $e->getMessage());
         }
 

@@ -7,11 +7,12 @@ use App\Models\ServiceCategory;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\MakesProviders;
 use Tests\TestCase;
 
 class AdminServiceTest extends TestCase
 {
-    use RefreshDatabase;
+    use MakesProviders, RefreshDatabase;
 
     private User $admin;
 
@@ -110,5 +111,17 @@ class AdminServiceTest extends TestCase
         $this->actingAs($this->admin)->delete("/admin/services/{$service->id}")->assertSessionHas('status');
 
         $this->assertModelMissing($service);
+    }
+
+    public function test_a_service_that_providers_offer_cannot_be_deleted(): void
+    {
+        $service = Service::factory()->for($this->category, 'category')->create();
+        $provider = $this->makeProvider('Mirpur Plumber', 23.8069, 90.3687, 10, [[$service, 900]]);
+
+        $this->actingAs($this->admin)->delete("/admin/services/{$service->id}")
+            ->assertSessionHas('error', "Providers offer \"{$service->name}\", so it can't be deleted. Deactivate it instead.");
+
+        $this->assertModelExists($service);
+        $this->assertSame(1, $provider->services()->count());
     }
 }

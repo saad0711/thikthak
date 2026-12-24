@@ -252,6 +252,53 @@ class Booking extends Model
         return $this->isUpcoming();
     }
 
+    public static function noShowMinutes(): int
+    {
+        return (int) config('thikthak.bookings.no_show_minutes');
+    }
+
+    /**
+     * The booked time has passed and the job still hasn't started. Only the
+     * customer's start code starts a job (F15), so "On the way" or "Arrived"
+     * alone doesn't count.
+     */
+    public function isNoShow(): bool
+    {
+        return $this->hasNotStarted()
+            && $this->isScheduled()
+            && now()->gte($this->scheduled_start->copy()->addMinutes(self::noShowMinutes()));
+    }
+
+    /**
+     * Who can cancel: either side while the booking is upcoming, the customer
+     * also after a no-show, and an admin (F20) any job that hasn't started.
+     */
+    public function canBeCancelledBy(UserRole $by): bool
+    {
+        return match ($by) {
+            UserRole::Customer => $this->canBeCancelled() || $this->isNoShow(),
+            UserRole::Provider => $this->canBeCancelled(),
+            UserRole::Admin => $this->hasNotStarted(),
+        };
+    }
+
+    private function hasNotStarted(): bool
+    {
+        return $this->status->isActive() && $this->status !== BookingStatus::InProgress;
+    }
+
+    /**
+     * Who cancelled, in words.
+     */
+    public function cancelledByLabel(): string
+    {
+        return match ($this->cancelled_by) {
+            UserRole::Provider => 'provider',
+            UserRole::Admin => 'ThikThak team',
+            default => 'customer',
+        };
+    }
+
     /**
      * Business rule: a booking can be moved until the free-cancellation window closes.
      * A booking with no time yet can always have one picked.
@@ -268,11 +315,14 @@ class Booking extends Model
      */
     public function cancel(UserRole $by, ?string $reason = null): void
     {
-        if (! $this->canBeCancelled()) {
-            throw new LogicException('Only upcoming bookings can be cancelled.');
+        if (! $this->canBeCancelledBy($by)) {
+            throw new LogicException('This booking can no longer be cancelled.');
         }
 
-        $this->is_late_cancellation = ! $this->isInFreeCancellationWindow();
+        // Never "late" when the provider didn't show up or an admin cancelled it.
+        $this->is_late_cancellation = $by !== UserRole::Admin
+            && ! $this->isNoShow()
+            && ! $this->isInFreeCancellationWindow();
         $this->status = BookingStatus::Cancelled;
         $this->cancelled_at = now();
         $this->cancelled_by = $by;
@@ -282,7 +332,7 @@ class Booking extends Model
         $request = $this->serviceRequest;
         if ($request->status->canMoveTo(ServiceRequestStatus::Cancelled)) {
             $request->cancelled_at = now();
-            $request->cancel_reason = 'Booking cancelled by the '.($by === UserRole::Provider ? 'provider' : 'customer').'.';
+            $request->cancel_reason = 'Booking cancelled by the '.$this->cancelledByLabel().'.';
             $request->transitionTo(ServiceRequestStatus::Cancelled);
         }
     }

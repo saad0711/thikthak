@@ -2,8 +2,12 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\BookingStatus;
 use App\Enums\ModerationActionType;
+use App\Enums\UserRole;
+use App\Models\Booking;
 use App\Models\ModerationAction;
+use App\Models\Notification;
 use App\Models\Service;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -161,5 +165,35 @@ class UserModerationTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('admin.users.show', $this->customer))
             ->assertOk()->assertSee('Moderation history')->assertSee('Reinstate account')->assertSee('Fake bookings.');
+    }
+
+    public function test_banning_a_provider_cancels_jobs_that_have_not_started_and_tells_the_customers(): void
+    {
+        $service = Service::factory()->create(['name' => 'Pipe leak repair']);
+        $provider = $this->makeProvider('Mirpur Plumber', 23.8069, 90.3687, 10, [[$service, 900]]);
+        $book = fn (string $at) => Booking::factory()->for($provider, 'providerProfile')->at(CarbonImmutable::parse($at));
+        $upcoming = $book('2026-12-14 10:00')->create();
+        $started = $book('2026-12-11 11:00')->inProgress()->create();
+        $done = $book('2026-12-09 10:00')->completed()->create();
+
+        $this->moderate($provider->user, ['action' => 'suspend', 'days' => 3, 'reason' => 'Late to several jobs.']);
+        $this->assertSame(BookingStatus::Confirmed, $upcoming->fresh()->status);
+
+        $this->moderate($provider->user, ['action' => 'ban', 'reason' => 'Asked customers for extra money.']);
+
+        $upcoming->refresh();
+        $this->assertSame(BookingStatus::Cancelled, $upcoming->status);
+        $this->assertSame(UserRole::Admin, $upcoming->cancelled_by);
+        $this->assertFalse($upcoming->is_late_cancellation);
+        $this->assertSame(BookingStatus::InProgress, $started->fresh()->status);
+        $this->assertSame(BookingStatus::Completed, $done->fresh()->status);
+
+        $notice = Notification::query()->where('user_id', $upcoming->customer_id)->where('event_type', 'booking.cancelled')->firstOrFail();
+        $this->assertStringContainsString('Mirpur Plumber', $notice->body);
+        // The reason for the ban stays between the admin and the provider.
+        $this->assertStringNotContainsString('extra money', $notice->body);
+        $this->assertSame(0, Notification::query()->where('user_id', $started->customer_id)->count());
+
+        $this->actingAs($upcoming->customer)->get(route('bookings.show', $upcoming))->assertSee('ThikThak team');
     }
 }

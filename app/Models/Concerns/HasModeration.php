@@ -3,9 +3,12 @@
 namespace App\Models\Concerns;
 
 use App\Enums\ModerationActionType;
+use App\Enums\UserRole;
 use App\Exceptions\ModerationNotAllowed;
+use App\Models\Booking;
 use App\Models\ModerationAction;
 use App\Models\User;
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -97,7 +100,8 @@ trait HasModeration
      *
      * Business rule: every action is logged with the admin and a timestamp.
      * A suspended or banned provider is also taken offline, so they stop
-     * receiving instant jobs (F6).
+     * receiving instant jobs (F6). Banning a provider also cancels their jobs
+     * that haven't started, and tells those customers.
      */
     public function moderateUser(User $target, ModerationActionType $action, string $reason, ?int $days = null): ModerationAction
     {
@@ -117,7 +121,9 @@ trait HasModeration
             throw ModerationNotAllowed::alreadyBanned();
         }
 
-        return DB::transaction(function () use ($target, $action, $reason, $days) {
+        $cancelled = [];
+
+        $log = DB::transaction(function () use ($target, $action, $reason, $days, &$cancelled) {
             $until = $action === ModerationActionType::Suspend ? now()->addDays(max(1, (int) $days)) : null;
 
             $target->forceFill(match ($action) {
@@ -130,6 +136,10 @@ trait HasModeration
                 $target->providerProfile?->update(['is_online' => false]);
             }
 
+            if ($action === ModerationActionType::Ban && $target->isProvider()) {
+                $cancelled = $this->cancelJobsOf($target);
+            }
+
             $log = new ModerationAction(['action' => $action, 'reason' => $reason, 'suspended_until' => $until]);
             $log->admin()->associate($this);
             $log->target()->associate($target);
@@ -137,6 +147,31 @@ trait HasModeration
 
             return $log;
         });
+
+        foreach ($cancelled as $booking) {
+            app(NotificationDispatcher::class)->send(
+                $booking->customer,
+                'booking.cancelled',
+                'Your '.$booking->serviceRequest->service->name.' booking with '.$target->name.' was cancelled because they are no longer on ThikThak. You can book another provider.',
+            );
+        }
+
+        return $log;
+    }
+
+    /**
+     * Cancel a provider's jobs that haven't started yet.
+     *
+     * @return array<int, Booking>
+     */
+    private function cancelJobsOf(User $provider): array
+    {
+        $bookings = $provider->providerProfile?->bookings()->active()
+            ->with(['customer', 'serviceRequest.service'])->lockForUpdate()->get()
+            ->filter(fn (Booking $booking) => $booking->canBeCancelledBy(UserRole::Admin))
+            ->each(fn (Booking $booking) => $booking->cancel(UserRole::Admin, 'The provider is no longer on ThikThak.'));
+
+        return $bookings?->values()->all() ?? [];
     }
 
     /**

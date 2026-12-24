@@ -67,7 +67,9 @@ class ServiceController extends Controller
     public function destroy(Service $service): RedirectResponse
     {
         if (! $service->canBeDeleted()) {
-            return back()->with('error', "Customers have already requested \"{$service->name}\", so it can't be deleted. Deactivate it instead.");
+            return back()->with('error', $service->isOfferedByProviders()
+                ? "Providers offer \"{$service->name}\", so it can't be deleted. Deactivate it instead."
+                : "Customers have already requested \"{$service->name}\", so it can't be deleted. Deactivate it instead.");
         }
 
         $service->delete();

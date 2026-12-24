@@ -267,4 +267,53 @@ class InstantBookingTest extends TestCase
         $this->actingAs($this->customer)->post(route('instant.store'), ['service_id' => 999, 'area_name' => 'Atlantis', 'description' => 'x'])
             ->assertSessionHasErrors(['service_id', 'area_name', 'description']);
     }
+
+    public function test_a_provider_cannot_accept_two_urgent_jobs_for_the_same_time(): void
+    {
+        $provider = $this->electrician('Near One', 23.7465, 90.3760);
+        $first = $this->askForHelp();
+        $this->customer = User::factory()->customer()->create();
+        $second = $this->askForHelp();
+        $backup = $this->electrician('Near Two', 23.7480, 90.3720);
+
+        $this->actingAs($provider->user)->post(route('provider.instant.accept', $this->offerFor($first, $provider)));
+        $this->post(route('provider.instant.accept', $this->offerFor($second, $provider)))
+            ->assertRedirect(route('provider.instant.index'))
+            ->assertSessionHas('error', 'You already have a booking at that time, so you can\'t take this job.');
+
+        $this->assertSame(1, Booking::count());
+        $this->assertSame(ServiceRequestStatus::Open, $second->fresh()->status);
+        $this->assertSame(DispatchOfferStatus::Declined, $this->offerFor($second, $provider)->status);
+        // The customer doesn't wait: the next provider has the offer already.
+        $this->assertTrue($this->offerFor($second, $backup)->isLive());
+    }
+
+    public function test_an_urgent_job_cannot_be_accepted_over_an_appointment_booked_since(): void
+    {
+        $provider = $this->electrician('Near One', 23.7465, 90.3760);
+        $request = $this->askForHelp();
+        Booking::factory()->for($provider, 'providerProfile')->at(CarbonImmutable::parse('2026-12-05 09:00'))->create();
+
+        $this->actingAs($provider->user)->post(route('provider.instant.accept', $this->offerFor($request, $provider)))
+            ->assertSessionHas('error');
+
+        $this->assertSame(1, Booking::count());
+    }
+
+    public function test_asking_twice_for_the_same_urgent_job_keeps_one_request(): void
+    {
+        $this->electrician('Near One', 23.7465, 90.3760);
+        $first = $this->askForHelp();
+        $again = $this->askForHelp();
+
+        $this->assertTrue($again->is($first));
+        $this->assertSame(1, ServiceRequest::count());
+        $this->assertSame(1, $first->dispatchOffers()->count());
+        $this->get(route('instant.show', $first))->assertSee('You already have this urgent job open');
+
+        // Once the first has run out, the customer can ask again.
+        $this->travel(3)->minutes();
+        $this->assertFalse($this->askForHelp()->is($first));
+        $this->assertSame(ServiceRequestStatus::Expired, $first->fresh()->status);
+    }
 }

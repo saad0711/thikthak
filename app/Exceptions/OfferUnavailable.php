@@ -9,6 +9,8 @@ use RuntimeException;
  */
 class OfferUnavailable extends RuntimeException
 {
+    public bool $providerIsBusy = false;
+
     public static function taken(): self
     {
         return new self('Another provider already accepted this job, or the customer cancelled it.');
@@ -17,6 +19,17 @@ class OfferUnavailable extends RuntimeException
     public static function expired(): self
     {
         return new self('This offer has expired, so the job went to the next providers.');
+    }
+
+    /**
+     * The provider took another job that overlaps this one.
+     */
+    public static function busy(): self
+    {
+        $e = new self('You already have a booking at that time, so you can\'t take this job.');
+        $e->providerIsBusy = true;
+
+        return $e;
     }
 
     public static function serviceDropped(): self

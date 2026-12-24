@@ -139,10 +139,48 @@ class ManageBookingTest extends TestCase
 
     public function test_past_or_cancelled_bookings_cannot_be_cancelled_again(): void
     {
+        // The booked time has come, but it's not a no-show yet (30 minutes).
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:29'));
+        $this->actingAs($this->customer)->post(route('bookings.cancel', $this->booking))->assertForbidden();
+        $this->assertSame(BookingStatus::Confirmed, $this->booking->fresh()->status);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:30'));
+        $this->post(route('bookings.cancel', $this->booking))->assertRedirect();
+        $this->post(route('bookings.cancel', $this->booking))->assertForbidden();
+    }
+
+    public function test_the_customer_can_cancel_for_free_when_the_provider_does_not_show_up(): void
+    {
+        // Saying "On the way" doesn't start the job; only the customer's start code does.
+        $this->booking->forceFill(['status' => BookingStatus::OnTheWay])->save();
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:30'));
+
+        $this->actingAs($this->customer)->get(route('bookings.show', $this->booking))->assertSee('booked time has passed');
+        $this->post(route('bookings.cancel', $this->booking))
+            ->assertSessionHas('status', 'Your booking is cancelled, free of charge.');
+
+        $booking = $this->booking->fresh();
+        $this->assertSame(BookingStatus::Cancelled, $booking->status);
+        $this->assertSame(UserRole::Customer, $booking->cancelled_by);
+        $this->assertFalse($booking->is_late_cancellation);
+        $this->assertSame(ServiceRequestStatus::Cancelled, $booking->serviceRequest->status);
+    }
+
+    public function test_a_job_that_started_cannot_be_cancelled_as_a_no_show(): void
+    {
+        $this->booking->forceFill(['status' => BookingStatus::InProgress])->save();
         $this->travelTo(CarbonImmutable::parse('2026-12-07 12:00'));
 
         $this->actingAs($this->customer)->post(route('bookings.cancel', $this->booking))->assertForbidden();
-        $this->assertSame(BookingStatus::Confirmed, $this->booking->fresh()->status);
+    }
+
+    public function test_the_provider_cannot_cancel_after_the_booked_time(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 12:00'));
+
+        $this->actingAs($this->provider->user)
+            ->post(route('provider.bookings.cancel', $this->booking), ['cancel_reason' => 'I could not make it today.'])
+            ->assertForbidden();
     }
 
     public function test_other_customers_cannot_see_move_or_cancel_the_booking(): void

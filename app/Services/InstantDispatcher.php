@@ -34,9 +34,44 @@ use LogicException;
 class InstantDispatcher
 {
     /**
+     * Business rule: one open urgent job per customer, service and area. Asking
+     * again returns the job already waiting (its wasRecentlyCreated is false).
+     *
      * @param  array{description: string, area_name: string}  $job
      */
     public function start(User $customer, Service $service, array $job): ServiceRequest
+    {
+        // Close a waiting job whose time has run out, so it doesn't block a new one.
+        $waiting = $this->waitingJob($customer, $service, $job['area_name']);
+        if ($waiting !== null) {
+            $this->advance($waiting);
+        }
+
+        return DB::transaction(function () use ($customer, $service, $job) {
+            // Two clicks at the same moment: the second waits here, then finds the first one's job.
+            User::query()->whereKey($customer->getKey())->lockForUpdate()->first();
+
+            return $this->waitingJob($customer, $service, $job['area_name'])
+                ?? $this->createJob($customer, $service, $job);
+        });
+    }
+
+    private function waitingJob(User $customer, Service $service, string $area): ?ServiceRequest
+    {
+        return ServiceRequest::query()
+            ->where('customer_id', $customer->getKey())
+            ->where('service_id', $service->getKey())
+            ->where('area_name', $area)
+            ->where('request_mode', ServiceRequestMode::Instant->value)
+            ->where('status', ServiceRequestStatus::Open->value)
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * @param  array{description: string, area_name: string}  $job
+     */
+    private function createJob(User $customer, Service $service, array $job): ServiceRequest
     {
         [$latitude, $longitude] = config("thikthak.areas.{$job['area_name']}");
         $candidates = $this->candidates($latitude, $longitude, $service->id);
@@ -47,25 +82,23 @@ class InstantDispatcher
 
         $prices = $candidates->map(fn (array $c) => (float) $c['profile']->priceFor($service));
 
-        return DB::transaction(function () use ($customer, $service, $job, $prices) {
-            $request = new ServiceRequest([
-                'service_id' => $service->id,
-                'title' => Str::limit('Urgent: '.$service->name.' in '.$job['area_name'], 120, ''),
-                'description' => $job['description'],
-                // The price is set by whoever accepts; until then, the range nearby.
-                'budget_min' => $prices->min(),
-                'budget_max' => $prices->max(),
-                'deadline' => today()->toDateString(),
-                'area_name' => $job['area_name'],
-            ]);
-            $request->customer()->associate($customer);
-            $request->request_mode = ServiceRequestMode::Instant;
-            $request->save();
+        $request = new ServiceRequest([
+            'service_id' => $service->id,
+            'title' => Str::limit('Urgent: '.$service->name.' in '.$job['area_name'], 120, ''),
+            'description' => $job['description'],
+            // The price is set by whoever accepts; until then, the range nearby.
+            'budget_min' => $prices->min(),
+            'budget_max' => $prices->max(),
+            'deadline' => today()->toDateString(),
+            'area_name' => $job['area_name'],
+        ]);
+        $request->customer()->associate($customer);
+        $request->request_mode = ServiceRequestMode::Instant;
+        $request->save();
 
-            $this->sendNextBatch($request);
+        $this->sendNextBatch($request);
 
-            return $request;
-        });
+        return $request;
     }
 
     /**

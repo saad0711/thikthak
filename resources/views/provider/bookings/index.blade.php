@@ -94,7 +94,7 @@
 
                 @if ($booking->status === \App\Enums\BookingStatus::Cancelled)
                     <p class="mt-3 text-xs text-stone-500">
-                        Cancelled by the {{ $booking->cancelled_by === \App\Enums\UserRole::Provider ? 'provider (you)' : 'customer' }}
+                        Cancelled by the {{ $booking->cancelledByLabel() }}{{ $booking->cancelled_by === \App\Enums\UserRole::Provider ? ' (you)' : '' }}
                         on {{ $booking->cancelled_at->format('j M Y, g:i a') }}{{ $booking->cancel_reason ? ': "'.$booking->cancel_reason.'"' : '.' }}
                     </p>
                 @endif

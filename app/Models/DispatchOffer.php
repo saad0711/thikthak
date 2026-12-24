@@ -98,14 +98,23 @@ class DispatchOffer extends Model
                 throw OfferUnavailable::expired();
             }
 
-            $provider = $offer->providerProfile;
+            // Lock the provider too (as BookingScheduler does), so two jobs accepted or
+            // booked at the same moment can't both take the same time.
+            $provider = ProviderProfile::query()->whereKey($offer->provider_profile_id)->lockForUpdate()->firstOrFail();
             $price = $provider->priceFor($request->service_id) ?? throw OfferUnavailable::serviceDropped();
 
             $start = CarbonImmutable::now()->addMinutes((int) config('thikthak.instant.arrival_minutes'))->startOfMinute();
 
+            $end = $start->addMinutes($provider->slot_minutes);
+
+            // Business rule (F7): no double booking.
+            if ($provider->bookings()->active()->overlapping($start, $end)->exists()) {
+                throw OfferUnavailable::busy();
+            }
+
             $booking = new Booking([
                 'scheduled_start' => $start,
-                'scheduled_end' => $start->addMinutes($provider->slot_minutes),
+                'scheduled_end' => $end,
                 'agreed_price' => $price,
             ]);
             $booking->serviceRequest()->associate($request);

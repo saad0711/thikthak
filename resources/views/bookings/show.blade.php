@@ -39,7 +39,7 @@
                 <section class="card text-sm">
                     <h2 class="font-semibold">Cancelled</h2>
                     <p class="mt-2 text-stone-700">
-                        By the {{ $booking->cancelled_by === \App\Enums\UserRole::Provider ? 'provider' : 'customer' }}
+                        By the {{ $booking->cancelledByLabel() }}
                         on {{ $booking->cancelled_at->format('j M Y, g:i a') }}.
                         @if ($booking->is_late_cancellation)
                             This was within {{ \App\Models\Booking::freeCancellationHours() }} hours of the start.
@@ -226,13 +226,15 @@
                 'buttonClass' => 'btn-secondary w-full',
             ])
 
-            @if ($booking->canBeCancelled())
+            @if ($booking->canBeCancelledBy(\App\Enums\UserRole::Customer))
                 <form method="POST" action="{{ route('bookings.cancel', $booking) }}" class="card space-y-3"
                       onsubmit="return confirm('Cancel this booking?')">
                     @csrf
                     <h2 class="font-semibold">Cancel this booking</h2>
                     @if (! $booking->isScheduled())
                         <p class="text-sm text-stone-600">Free, since no time is set yet.</p>
+                    @elseif ($booking->isNoShow())
+                        <p class="text-sm text-stone-600">Free, because the job hasn't started and its booked time has passed.</p>
                     @elseif ($booking->isInFreeCancellationWindow())
                         <p class="text-sm text-stone-600">Free until {{ $booking->scheduled_start->copy()->subHours(\App\Models\Booking::freeCancellationHours())->format('D, j M \a\t g:i a') }}.</p>
                     @else

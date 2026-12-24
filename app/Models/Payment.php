@@ -116,10 +116,16 @@ class Payment extends Model
      * Settle the payment: Paid, with the time and the gateway's reference,
      * and its PDF receipt. Safe to call twice (a gateway may report the same
      * payment from both the browser redirect and its server-to-server call).
+     *
+     * A gateway can confirm an online payment after the customer switched to
+     * another method or the attempt was marked failed. The money has moved, so
+     * it still settles the booking and replaces any attempt left waiting.
      */
     public function markPaid(?string $gatewayReference = null): void
     {
         DB::transaction(function () use ($gatewayReference) {
+            // The booking first, in the same order as initiate(), so the two can't deadlock.
+            $booking = Booking::query()->whereKey($this->booking_id)->lockForUpdate()->firstOrFail();
             $locked = self::query()->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status === PaymentStatus::Paid) {
@@ -128,13 +134,22 @@ class Payment extends Model
                 return;
             }
 
-            if ($locked->status !== PaymentStatus::Pending) {
+            $confirmedLate = $gatewayReference !== null
+                && $locked->method === PaymentMethod::Online
+                && in_array($locked->status, [PaymentStatus::Cancelled, PaymentStatus::Failed], true);
+
+            if ($locked->status !== PaymentStatus::Pending && ! $confirmedLate) {
                 throw PaymentNotAllowed::notPending();
             }
 
-            if ($locked->booking->settledPayment() !== null) {
+            if ($booking->settledPayment() !== null) {
                 throw PaymentNotAllowed::alreadyPaid();
             }
+
+            $booking->payments()
+                ->whereKeyNot($locked->getKey())
+                ->where('status', PaymentStatus::Pending->value)
+                ->update(['status' => PaymentStatus::Cancelled->value]);
 
             $locked->status = PaymentStatus::Paid;
             $locked->gateway_reference = $gatewayReference;

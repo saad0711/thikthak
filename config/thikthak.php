@@ -68,6 +68,8 @@ return [
         // Cancelling is free up to this many hours before the start; later
         // cancellations are flagged. Rescheduling closes at the same point.
         'free_cancellation_hours' => 24,
+        // If the job hasn't started this long after its booked time, the customer can cancel for free.
+        'no_show_minutes' => 30,
         // How far ahead a customer can book.
         'max_days_ahead' => 30,
         // How many days the "pick a day" strip shows.

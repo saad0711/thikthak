@@ -53,7 +53,11 @@ class InstantBookingController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('instant.show', $serviceRequest);
+        $page = redirect()->route('instant.show', $serviceRequest);
+
+        return $serviceRequest->wasRecentlyCreated
+            ? $page
+            : $page->with('status', 'You already have this urgent job open, so we didn\'t send it twice.');
     }
 
     /**

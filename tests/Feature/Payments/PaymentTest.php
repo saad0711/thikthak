@@ -263,4 +263,50 @@ class PaymentTest extends TestCase
 
         $this->actingAs($this->provider->user)->get(route('payments.receipt', $payment))->assertOk();
     }
+
+    public function test_an_online_payment_finished_after_switching_to_cash_still_counts(): void
+    {
+        $this->finishJob();
+        $online = $this->payOnline();
+        $fields = app(TestGateway::class)->callbackFields($online);
+        $this->post(route('payments.store', $this->booking), ['method' => 'cash']);
+        $cash = Payment::query()->latest('id')->firstOrFail();
+
+        $this->post(route('payments.callback', 'success'), $fields)->assertRedirect(route('payments.show', $online));
+
+        $this->assertSame(PaymentStatus::Paid, $online->fresh()->status);
+        $this->assertNotNull($online->fresh()->receipt_path);
+        $this->assertSame(PaymentStatus::Cancelled, $cash->fresh()->status);
+
+        // So the provider can't collect it again in cash.
+        $this->actingAs($this->provider->user)->post(route('provider.payments.confirm-cash', $cash));
+        $this->assertSame(1, Payment::query()->where('status', PaymentStatus::Paid->value)->count());
+    }
+
+    public function test_an_online_payment_after_cash_was_confirmed_keeps_its_reference_for_a_refund(): void
+    {
+        $this->finishJob();
+        $online = $this->payOnline();
+        $fields = app(TestGateway::class)->callbackFields($online);
+        $this->post(route('payments.store', $this->booking), ['method' => 'cash']);
+        $cash = Payment::query()->latest('id')->firstOrFail();
+        $this->actingAs($this->provider->user)->post(route('provider.payments.confirm-cash', $cash));
+
+        $this->post(route('payments.callback', 'success'), $fields);
+
+        $this->assertSame(PaymentStatus::Paid, $cash->fresh()->status);
+        $this->assertSame(PaymentStatus::Cancelled, $online->fresh()->status);
+        $this->assertSame($fields['val_id'], $online->fresh()->gateway_reference);
+    }
+
+    public function test_a_forged_success_cannot_revive_a_cancelled_payment(): void
+    {
+        $this->finishJob();
+        $online = $this->payOnline();
+        $this->post(route('payments.callback', 'cancel'), ['tran_id' => $online->transaction_reference]);
+
+        $this->post(route('payments.callback', 'success'), ['tran_id' => $online->transaction_reference, 'val_id' => 'FAKE', 'signature' => 'nope']);
+
+        $this->assertSame(PaymentStatus::Cancelled, $online->fresh()->status);
+    }
 }

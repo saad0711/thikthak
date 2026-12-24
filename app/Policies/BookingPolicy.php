@@ -51,7 +51,7 @@ class BookingPolicy
     }
 
     /**
-     * Either side can cancel an upcoming booking.
+     * Either side can cancel an upcoming booking, and the customer also after a no-show.
      */
     public function cancel(User $user, Booking $booking): Response
     {
@@ -59,9 +59,9 @@ class BookingPolicy
             return Response::deny('This is not your booking.');
         }
 
-        return $booking->canBeCancelled()
+        return $booking->canBeCancelledBy($user->role)
             ? Response::allow()
-            : Response::deny('Only upcoming bookings can be cancelled.');
+            : Response::deny('This booking can no longer be cancelled.');
     }
 
     /**

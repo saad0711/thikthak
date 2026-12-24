@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PaymentStatus;
 use App\Exceptions\PaymentNotAllowed;
 use App\Models\Payment;
 use App\Payments\GatewayManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 
 /**
  * F8: where the payment gateway sends the customer back (success, fail or
@@ -67,7 +69,13 @@ class PaymentCallbackController extends Controller
         try {
             $payment->markPaid($reference);
         } catch (PaymentNotAllowed) {
-            // Already settled by another attempt; nothing to change.
+            // The booking is already settled by another attempt, so this money was
+            // paid twice. Keep the gateway's reference so it can be given back there.
+            if (in_array($payment->refresh()->status, [PaymentStatus::Cancelled, PaymentStatus::Failed], true)) {
+                $payment->gateway_reference = $reference;
+                $payment->save();
+                Log::warning('A booking was paid twice; refund this payment at the gateway.', ['payment' => $payment->id]);
+            }
         }
 
         return true;

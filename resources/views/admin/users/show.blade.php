@@ -69,7 +69,7 @@
                     @csrf
                     <input type="hidden" name="action" value="ban">
                     <h2 class="font-semibold text-rose-900">Ban</h2>
-                    <p class="text-sm text-stone-600">Blocks the account for good, until an admin reinstates it.</p>
+                    <p class="text-sm text-stone-600">Blocks the account for good, until an admin reinstates it.{{ $user->isProvider() ? ' Their jobs that haven\'t started are cancelled, and those customers are told.' : '' }}</p>
                     <div>
                         <label for="reason_ban" class="label">Reason</label>
                         <input id="reason_ban" name="reason" class="input" maxlength="500" required value="{{ $sent === 'ban' ? old('reason') : '' }}">
