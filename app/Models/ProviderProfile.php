@@ -7,6 +7,7 @@ use App\Models\Concerns\HasBookings;
 use App\Models\Concerns\HasDiscovery;
 use App\Models\Concerns\HasF13ProviderProfile;
 use App\Models\Concerns\HasInstantJobs;
+use App\Models\Concerns\HasMatchingMetrics;
 use App\Models\Concerns\HasQuotations;
 use App\Models\Concerns\HasReputation;
 use App\Models\Concerns\HasVerification;
@@ -21,13 +22,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * F17 HasVerification (NID verification, verified check),
  * F5 HasQuotations (quotations, bookings relation),
  * F2 HasDiscovery (distance, who can be found), F7 HasBookings (free slots,
+
  * reliability), F6/F8 HasInstantJobs (instant-job offers, payments received)
  * and F3/F10 HasReputation (reviews, average rating, jobs done, response time).
+
+ * reliability), F6/F8 HasInstantJobs (instant-job offers, payments received),
+ * F3 HasReputation (jobs done, response time) and F18 HasMatchingMetrics
+ * (acceptance rate, current workload).
+
  */
 class ProviderProfile extends Model
 {
     /** @use HasFactory<ProviderProfileFactory> */
-    use HasAvailability, HasBookings, HasDiscovery, HasF13ProviderProfile, HasFactory, HasInstantJobs, HasQuotations, HasReputation, HasVerification;
+    use HasAvailability, HasBookings, HasDiscovery, HasF13ProviderProfile, HasFactory, HasInstantJobs, HasMatchingMetrics, HasQuotations, HasReputation, HasVerification;
 
     public const MAX_PORTFOLIO_ITEMS = 12;
 

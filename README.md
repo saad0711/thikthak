@@ -58,7 +58,7 @@ The 20 features below follow our revised feature list, which is still waiting fo
 | F15 | Job Status Tracking | 3 | Raisa | Done (in review) |
 | F16 | Earnings & Payout Management | 4 | | Planned |
 | F17 | Provider Verification (KYC) | 1 | Raisa | Done (in review) |
-| F18 | Smart Matching & Dispatch Engine | 3 | | Planned |
+| F18 | Smart Matching & Dispatch Engine | 3 | Rubaiyat | Done (in review) |
 | F19 | Dispute & Complaint Resolution | 4 | | Planned |
 | F20 | Admin Analytics & User Moderation | 4 | Saad | Done (in review) |
 

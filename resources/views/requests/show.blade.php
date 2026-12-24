@@ -156,6 +156,70 @@
                     </div>
                 @endif
             </section>
+
+            {{-- F18: Smart Matching suggested providers for this quote request --}}
+            @if ($serviceRequest->canAcceptQuotes() && isset($suggestedProviders) && $suggestedProviders->isNotEmpty())
+                <section class="card">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="font-semibold">Suggested Providers (Smart Match)</h2>
+                            <p class="mt-0.5 text-xs text-stone-500">Verified, online providers in your area ranked by match score.</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 space-y-3">
+                        @foreach ($suggestedProviders as $match)
+                            @php($suggestedProfile = $match['profile'])
+                            <div class="rounded-xl border border-stone-200 p-4">
+                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <a href="{{ route('providers.show', $suggestedProfile) }}" class="font-semibold text-stone-900 hover:text-teal-700">
+                                                {{ $suggestedProfile->user->name }}
+                                            </a>
+                                            <x-verified-badge :profile="$suggestedProfile" />
+                                            <span class="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-semibold text-teal-800">
+                                                Match {{ $match['breakdown']['percentage'] }}%
+                                            </span>
+                                        </div>
+                                        <p class="mt-1 text-xs text-stone-500">
+                                            {{ \App\Support\GeoDistance::label($match['distance']) }} &middot;
+                                            Listed price: {{ \App\Support\Money::bdt($suggestedProfile->priceFor($serviceRequest->service_id)) }} &middot;
+                                            {{ $suggestedProfile->averageRating() !== null ? number_format($suggestedProfile->averageRating(), 1).' ★' : 'No ratings yet' }}
+                                        </p>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a href="{{ route('providers.show', $suggestedProfile) }}" class="btn-secondary text-xs">View profile</a>
+                                        @include('conversations.partials.start', [
+                                            'providerId' => $suggestedProfile->user_id,
+                                            'label' => 'Message',
+                                        ])
+                                    </div>
+                                </div>
+
+                                <details class="mt-3 text-xs text-stone-600">
+                                    <summary class="cursor-pointer font-medium text-teal-700 hover:underline">Inspect score breakdown</summary>
+                                    <div class="mt-2 grid gap-2 rounded-lg bg-stone-50 p-3 sm:grid-cols-2 lg:grid-cols-3">
+                                        @foreach ($match['breakdown']['factors'] as $factor)
+                                            <div class="rounded border border-stone-200 bg-white px-2.5 py-2">
+                                                <div class="flex items-center justify-between font-medium text-stone-800">
+                                                    <span>{{ $factor['label'] }}</span>
+                                                    <span>{{ round($factor['weight'] * 100) }}%</span>
+                                                </div>
+                                                <div class="mt-0.5 text-stone-500">{{ $factor['raw_label'] }}</div>
+                                                <div class="mt-0.5 font-mono text-[11px] text-teal-700">
+                                                    {{ number_format($factor['factor'], 2) }} &rarr; +{{ number_format($factor['contribution'], 4) }}
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </details>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
             @endif
         </div>
 

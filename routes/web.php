@@ -2,8 +2,12 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\ModerationLogController;
+
+use App\Http\Controllers\Admin\MatchingWeightsController;
+
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
@@ -250,6 +254,7 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
         Route::post('/payments/{payment}/refund', [AdminPaymentController::class, 'refund'])->name('payments.refund');
 
+
         // F9: Promo codes
         Route::resource('promos', PromoCodeController::class)->except('show', 'destroy')->parameters(['promos' => 'promoCode']);
         Route::patch('/promos/{promoCode}/toggle', [PromoCodeController::class, 'toggle'])->name('promos.toggle');
@@ -260,6 +265,12 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
         Route::post('/users/{user}/moderate', [AdminUserController::class, 'moderate'])->name('users.moderate');
         Route::get('/moderation', ModerationLogController::class)->name('moderation.index');
+
+        // F18: Smart Matching & Dispatch Engine weights & score inspector
+        Route::get('/matching', [MatchingWeightsController::class, 'edit'])->name('matching.edit');
+        Route::put('/matching', [MatchingWeightsController::class, 'update'])->name('matching.update');
+        Route::post('/matching/reset', [MatchingWeightsController::class, 'reset'])->name('matching.reset');
+
     });
 
     // F17: NID files, for the admin and the provider who uploaded them

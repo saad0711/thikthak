@@ -132,6 +132,12 @@ class BookingController extends Controller
     public function update(RescheduleBookingRequest $request, Booking $booking): RedirectResponse
     {
         $hadTime = $booking->isScheduled();
+        
+        try {
+            $this->scheduler->reschedule($booking, $request->startsAt());
+        } catch (SlotUnavailable $e) {
+            return back()->withInput()->withErrors(['slot' => $e->getMessage()]);
+        }
         app(NotificationDispatcher::class)->send(
             $booking->providerProfile->user,
             $hadTime ? 'booking.rescheduled' : 'booking.scheduled',
@@ -139,11 +145,6 @@ class BookingController extends Controller
                 ? 'A customer has rescheduled a booking.'
                 : 'A customer has selected a time for the booking.'
         );
-        try {
-            $this->scheduler->reschedule($booking, $request->startsAt());
-        } catch (SlotUnavailable $e) {
-            return back()->withInput()->withErrors(['slot' => $e->getMessage()]);
-        }
 
         return redirect()->route('bookings.show', $booking)
             ->with('status', ($hadTime ? 'Moved to ' : 'Booked for ').$booking->scheduled_start->format('l, j F \a\t g:i a').'.');
