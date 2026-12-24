@@ -52,7 +52,7 @@ class InstantJobController extends Controller
         } catch (OfferUnavailable $e) {
             // They can't take it, so don't keep the customer waiting for their answer.
             if ($e->providerIsBusy) {
-                $dispatchOffer->decline();
+                $dispatchOffer->release();
                 $this->dispatcher->advance($dispatchOffer->serviceRequest);
             }
 

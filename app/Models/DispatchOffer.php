@@ -160,6 +160,18 @@ class DispatchOffer extends Model
         $this->save();
     }
 
+    /**
+     * The provider is busy and can't take this job. Closed, not Declined, so it
+     * doesn't lower their acceptance rate (F18).
+     */
+    public function release(): void
+    {
+        if ($this->status === DispatchOfferStatus::Pending) {
+            $this->status = DispatchOfferStatus::Closed;
+            $this->save();
+        }
+    }
+
     public function expire(): void
     {
         if ($this->status === DispatchOfferStatus::Pending && ! $this->expires_at->isFuture()) {

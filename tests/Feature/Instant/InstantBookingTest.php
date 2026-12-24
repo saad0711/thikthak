@@ -283,7 +283,9 @@ class InstantBookingTest extends TestCase
 
         $this->assertSame(1, Booking::count());
         $this->assertSame(ServiceRequestStatus::Open, $second->fresh()->status);
-        $this->assertSame(DispatchOfferStatus::Declined, $this->offerFor($second, $provider)->status);
+        $this->assertSame(DispatchOfferStatus::Closed, $this->offerFor($second, $provider)->status);
+        // Being busy isn't a refusal, so it doesn't hurt their ranking (F18).
+        $this->assertSame(100.0, $provider->fresh()->acceptanceRate());
         // The customer doesn't wait: the next provider has the offer already.
         $this->assertTrue($this->offerFor($second, $backup)->isLive());
     }

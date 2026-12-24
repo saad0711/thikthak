@@ -6,8 +6,8 @@ namespace App\Enums;
  * F6: what happened to one instant-job offer sent to one provider.
  *
  * Pending → Accepted (this provider won the job), Declined (the provider said
- * no), Expired (time ran out) or Closed (someone else won it, or the customer
- * cancelled the job).
+ * no), Expired (time ran out) or Closed (someone else won it, the customer
+ * cancelled the job, or the provider is busy at that time).
  */
 enum DispatchOfferStatus: string
 {
@@ -24,7 +24,7 @@ enum DispatchOfferStatus: string
             self::Accepted => 'Accepted',
             self::Declined => 'Declined',
             self::Expired => 'Expired',
-            self::Closed => 'Taken by someone else',
+            self::Closed => 'No longer available',
         };
     }
 
