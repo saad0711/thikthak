@@ -9,6 +9,7 @@ use App\Enums\UserRole;
 use App\Support\Money;
 use Carbon\CarbonInterface;
 use Database\Factories\BookingFactory;
+use App\Models\Concerns\HasDisputes;
 use App\Models\Concerns\HasJobTracking;
 use App\Models\Concerns\HasPromoCode;
 use App\Models\Concerns\HasReview;
@@ -36,7 +37,7 @@ use LogicException;
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
-    use HasFactory, HasJobTracking, HasPromoCode, HasReview;
+    use HasDisputes, HasFactory, HasJobTracking, HasPromoCode, HasReview;
 
     protected $fillable = [
         'service_request_id',

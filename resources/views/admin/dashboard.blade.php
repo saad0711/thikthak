@@ -47,6 +47,7 @@
         <a href="{{ route('admin.users.index') }}" class="btn-secondary">Users and moderation</a>
 
         <a href="{{ route('admin.matching.edit') }}" class="btn-secondary">Smart matching weights</a>
+        <a href="{{ route('admin.disputes.index') }}" class="btn-secondary">Dispute queue</a>
 
     </div>
 @endsection

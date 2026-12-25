@@ -25,7 +25,7 @@ class PaymentController extends Controller
         return view('provider.payments.index', [
             'payments' => $profile->payments()
                 ->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Paid->value, PaymentStatus::Refunded->value])
-                ->with(['booking.serviceRequest.service', 'customer'])
+                ->with(['booking.serviceRequest.service', 'booking.disputes', 'customer'])
                 ->latest()
                 ->paginate(15),
             'totals' => [

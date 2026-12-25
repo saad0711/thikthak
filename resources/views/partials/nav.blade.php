@@ -21,6 +21,7 @@
                     <a href="{{ route('requests.index') }}" class="{{ $navLink('requests.index') }}">My requests</a>
                     <a href="{{ route('requests.create') }}" class="{{ $navLink('requests.create') }}">Post a request</a>
                     <a href="{{ route('payments.index') }}" class="{{ $navLink('payments.*') }}">Payments</a>
+                    <a href="{{ route('disputes.index') }}" class="{{ $navLink('disputes.*') }}">Disputes</a>
                 @elseif (auth()->user()->isProvider())
                     <a href="{{ route('provider.dashboard') }}" class="{{ $navLink('provider.dashboard') }}">Dashboard</a>
                     <a href="{{ route('provider.jobs.index') }}" class="{{ $navLink('provider.jobs.*') }}">Job board</a>
@@ -35,6 +36,7 @@
                     <a href="{{ route('provider.schedule.week') }}" class="{{ $navLink('provider.schedule.*') }}">Schedule</a>
                     <a href="{{ route('provider.availability.edit') }}" class="{{ $navLink('provider.availability.*') }}">Availability</a>
                     <a href="{{ route('provider.days-off.index') }}" class="{{ $navLink('provider.days-off.*') }}">Days off</a>
+                    <a href="{{ route('disputes.index') }}" class="{{ $navLink('disputes.*') }}">Disputes</a>
                 @elseif (auth()->user()->isAdmin())
                     <a href="{{ route('admin.dashboard') }}" class="{{ $navLink('admin.dashboard') }}">Dashboard</a>
                     <a href="{{ route('admin.categories.index') }}" class="{{ $navLink('admin.categories.*') }}">Categories</a>
@@ -47,6 +49,7 @@
                     <a href="{{ route('admin.users.index') }}" class="{{ $navLink('admin.users.*') }}">Users</a>
 
                     <a href="{{ route('admin.matching.edit') }}" class="{{ $navLink('admin.matching.*') }}">Matching</a>
+                    <a href="{{ route('admin.disputes.index') }}" class="{{ $navLink('admin.disputes.*') }}">Disputes</a>
 
                 @endif
             <a href="{{ route('conversations.index') }}" class="{{ $navLink('conversations.*') }}">Messages</a>

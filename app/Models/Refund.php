@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * F8: money given back on a paid payment, with the platform's commission on
  * it reversed.
  */
-#[Fillable(['amount', 'commission_reversal', 'reason'])]
+#[Fillable(['dispute_id', 'amount', 'commission_reversal', 'reason'])]
 class Refund extends Model
 {
     /**
@@ -34,6 +34,12 @@ class Refund extends Model
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);
+    }
+
+    /** @return BelongsTo<Dispute, $this> */
+    public function dispute(): BelongsTo
+    {
+        return $this->belongsTo(Dispute::class);
     }
 
     /** @return BelongsTo<User, $this> */

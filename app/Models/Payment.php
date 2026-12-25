@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Exceptions\DisputeNotAllowed;
 use App\Exceptions\PaymentNotAllowed;
 use App\Payments\ReceiptPdf;
 use App\Support\Money;
@@ -203,21 +204,33 @@ class Payment extends Model
     }
 
     /**
-     * Give a paid payment back (admin, later F19 disputes). The commission
-     * the platform kept is reversed with it.
+     * Give a paid payment back (admin, or F19 disputes — full or partial).
+     * The platform commission is reversed proportionally with it.
      */
-    public function refund(User $admin, string $reason): Refund
+    public function refund(User $admin, string $reason, ?float $amount = null, ?Dispute $dispute = null): Refund
     {
-        return DB::transaction(function () use ($admin, $reason) {
+        return DB::transaction(function () use ($admin, $reason, $amount, $dispute) {
             $locked = self::query()->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== PaymentStatus::Paid) {
                 throw PaymentNotAllowed::notRefundable();
             }
 
+            $totalAmount = (float) $locked->amount;
+            $refundAmount = $amount === null ? $totalAmount : round($amount, 2);
+
+            if ($refundAmount <= 0 || $refundAmount > $totalAmount) {
+                throw DisputeNotAllowed::invalidRefundAmount($totalAmount);
+            }
+
+            $commissionReversal = $refundAmount >= $totalAmount
+                ? (float) $locked->commission
+                : round($refundAmount * ((float) $locked->commission_rate / 100), 2);
+
             $refund = $locked->refunds()->create([
-                'amount' => $locked->amount,
-                'commission_reversal' => $locked->commission,
+                'dispute_id' => $dispute?->getKey(),
+                'amount' => $refundAmount,
+                'commission_reversal' => $commissionReversal,
                 'reason' => $reason,
             ]);
             $refund->process($admin);
@@ -226,6 +239,14 @@ class Payment extends Model
 
             return $refund;
         });
+    }
+
+    /**
+     * Business rule (F19): payout is frozen while an open dispute exists on this booking.
+     */
+    public function isPayoutFrozen(): bool
+    {
+        return $this->booking?->isPayoutFrozen() ?? false;
     }
 
     /**

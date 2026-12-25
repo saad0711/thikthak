@@ -143,4 +143,18 @@ return [
         'suggestion_limit' => 5,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Dispute & complaint resolution (F19)
+    |--------------------------------------------------------------------------
+    */
+
+    'disputes' => [
+        // Customer or provider may raise a dispute within this many days of the booking.
+        'window_days' => 7,
+        'max_evidence_files' => 10,
+        'max_evidence_kb' => 4096,
+        'default_suspension_days' => 7,
+    ],
+
 ];

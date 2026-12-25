@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\ModerationLogController;
 
 use App\Http\Controllers\Admin\MatchingWeightsController;
@@ -49,6 +50,8 @@ use App\Http\Controllers\ServiceAreaController;
 use App\Http\Controllers\VerificationDocumentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\DisputeController;
+use App\Http\Controllers\DisputeEvidenceController;
 use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\PaymentCallbackController;
@@ -271,7 +274,21 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::put('/matching', [MatchingWeightsController::class, 'update'])->name('matching.update');
         Route::post('/matching/reset', [MatchingWeightsController::class, 'reset'])->name('matching.reset');
 
+        // F19: Admin dispute review & resolution
+        Route::get('/disputes', [AdminDisputeController::class, 'index'])->name('disputes.index');
+        Route::get('/disputes/{dispute}', [AdminDisputeController::class, 'show'])->name('disputes.show');
+        Route::post('/disputes/{dispute}/review', [AdminDisputeController::class, 'startReview'])->name('disputes.review');
+        Route::post('/disputes/{dispute}/resolve', [AdminDisputeController::class, 'resolve'])->name('disputes.resolve');
+
     });
+
+    // F19: Customer & provider dispute submission, tracking and private evidence
+    Route::get('/disputes', [DisputeController::class, 'index'])->name('disputes.index');
+    Route::get('/bookings/{booking}/disputes/create', [DisputeController::class, 'create'])->name('bookings.disputes.create');
+    Route::post('/bookings/{booking}/disputes', [DisputeController::class, 'store'])->name('bookings.disputes.store');
+    Route::get('/disputes/{dispute}', [DisputeController::class, 'show'])->name('disputes.show');
+    Route::post('/disputes/{dispute}/evidence', [DisputeController::class, 'storeEvidence'])->name('disputes.evidence.store');
+    Route::get('/disputes/{dispute}/evidence/{evidence}', [DisputeEvidenceController::class, 'show'])->name('disputes.evidence.show');
 
     // F17: NID files, for the admin and the provider who uploaded them
     Route::get('/verification-documents/{verificationRequest}/{document}', [VerificationDocumentController::class, 'show'])

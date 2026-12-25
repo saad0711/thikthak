@@ -59,7 +59,7 @@ The 20 features below follow our revised feature list, which is still waiting fo
 | F16 | Earnings & Payout Management | 4 | | Planned |
 | F17 | Provider Verification (KYC) | 1 | Raisa | Done (in review) |
 | F18 | Smart Matching & Dispatch Engine | 3 | Rubaiyat | Done (in review) |
-| F19 | Dispute & Complaint Resolution | 4 | | Planned |
+| F19 | Dispute & Complaint Resolution | 4 | Rubaiyat | Done (in review) |
 | F20 | Admin Analytics & User Moderation | 4 | Saad | Done (in review) |
 
 **Supporting work (not counted as features, rule book §3):** customer and provider registration, login and logout with "remember me" and a rate limit, email verification, password reset, role-based access (customer, provider, admin), account settings (details, profile photo, password, deactivation) and a seeded admin account. All done.

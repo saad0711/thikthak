@@ -55,6 +55,11 @@
                                 </form>
                             @else
                                 <x-status-badge :status="$payment->status" />
+                                @if ($payment->isPayoutFrozen())
+                                    <span class="mt-1 inline-block rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-800">
+                                        Payout frozen (dispute open)
+                                    </span>
+                                @endif
                             @endcan
                         </td>
                     </tr>

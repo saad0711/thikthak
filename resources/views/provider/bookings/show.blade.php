@@ -80,6 +80,19 @@
                 'label' => 'Message '.$serviceRequest->customer->name,
                 'buttonClass' => 'btn-secondary w-full',
             ])
+
+            {{-- F19: Dispute & complaint resolution --}}
+            @if ($openDispute = $booking->openDispute())
+                <section class="card border-rose-200 bg-rose-50/60 text-sm">
+                    <h2 class="font-semibold text-rose-900">Dispute #{{ $openDispute->id }} ({{ $openDispute->status->label() }})</h2>
+                    <p class="mt-1 text-xs text-rose-800">Payout for this job is frozen until an admin resolves the dispute.</p>
+                    <a href="{{ route('disputes.show', $openDispute) }}" class="link mt-2 inline-block text-xs">View dispute &amp; upload evidence &rarr;</a>
+                </section>
+            @elseif ($booking->canRaiseDisputeBy(auth()->user()))
+                <a href="{{ route('bookings.disputes.create', $booking) }}" class="btn-secondary w-full text-rose-700 hover:bg-rose-50">
+                    Raise a dispute
+                </a>
+            @endif
         </aside>
     </div>
 @endsection
