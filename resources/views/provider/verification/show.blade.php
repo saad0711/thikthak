@@ -3,6 +3,7 @@
 @section('title', 'Provider verification')
 
 @section('content')
+    @php($maxMb = config('thikthak.verification.max_file_kb') / 1024)
     <div class="mx-auto max-w-3xl space-y-6">
         <div>
             <h1 class="text-2xl font-bold">Provider verification</h1>
@@ -18,9 +19,9 @@
                 @csrf
                 @error('verification') <p class="field-error">{{ $message }}</p> @enderror
                 <x-input label="NID number" name="nid_number" inputmode="numeric" maxlength="17" hint="Use a 10, 13, or 17 digit NID number." required />
-                <x-input label="NID front image" name="nid_front" type="file" accept=".jpg,.jpeg,.png,.webp" hint="JPG, PNG, or WEBP; maximum 2 MB." required />
-                <x-input label="NID back image" name="nid_back" type="file" accept=".jpg,.jpeg,.png,.webp" hint="JPG, PNG, or WEBP; maximum 2 MB." required />
-                <x-input label="Extra document (optional)" name="extra_document" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" hint="Certificate or trade licence; maximum 2 MB." />
+                <x-input label="NID front image" name="nid_front" type="file" accept=".jpg,.jpeg,.png,.webp" :hint="'JPG, PNG, or WEBP; maximum '.$maxMb.' MB.'" required />
+                <x-input label="NID back image" name="nid_back" type="file" accept=".jpg,.jpeg,.png,.webp" :hint="'JPG, PNG, or WEBP; maximum '.$maxMb.' MB.'" required />
+                <x-input label="Extra document (optional)" name="extra_document" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" :hint="'Certificate or trade licence; maximum '.$maxMb.' MB.'" />
                 <button class="btn-primary">Submit for verification</button>
             </form>
         @endif

@@ -78,10 +78,43 @@ class ProviderComparisonTest extends TestCase
         $this->compare(array_slice($providers, 0, 4))->assertOk()->assertSee('Dina Repairs');
 
         // Boundaries: 1 and 5 are refused; a repeated id counts once.
-        $this->compare(array_slice($providers, 0, 1))->assertStatus(422);
-        $this->compare($providers)->assertStatus(422);
-        $this->compare([$providers[0], $providers[0]])->assertStatus(422);
-        $this->get(route('providers.compare', ['providers' => $providers[0]->id.',999999']))->assertNotFound();
+        // The customer goes back to discovery with a message, not to an error page.
+        $message = 'Pick between 2 and 4 providers to compare.';
+        foreach ([[], array_slice($providers, 0, 1), $providers, [$providers[0], $providers[0]]] as $picked) {
+            $this->compare($picked)->assertRedirect(route('providers.index'))->assertSessionHas('error', $message);
+        }
+        $this->followingRedirects()->get(route('providers.compare'))->assertOk()->assertSee($message);
+    }
+
+    public function test_providers_customers_cannot_find_are_left_out_of_a_comparison(): void
+    {
+        $first = $this->provider('Ayesha Plumbing');
+        $second = $this->provider('Bari Fixers');
+        $unverified = $this->provider('Unverified Umar', attributes: ['verified_at' => null]);
+        $deactivated = $this->provider('Deactivated Dalia');
+        $deactivated->user->forceFill(['is_active' => false])->save();
+
+        foreach ([$unverified, $deactivated] as $hidden) {
+            $this->compare([$first, $second, $hidden])->assertOk()
+                ->assertSee('Ayesha Plumbing')->assertSee('Bari Fixers')
+                ->assertDontSee($hidden->user->name)
+                ->assertSee('1 of the providers you picked');
+
+            $this->compare([$first, $hidden])->assertRedirect(route('providers.index'))->assertSessionHas('error');
+        }
+
+        $this->get(route('providers.compare', ['providers' => $first->id.',999999']))
+            ->assertRedirect(route('providers.index'))->assertSessionHas('error');
+    }
+
+    public function test_a_comparison_of_quotes_goes_back_to_the_request_when_too_few_are_left(): void
+    {
+        $request = $this->openRequest();
+        $only = $this->provider('Ayesha Plumbing');
+
+        $this->actingAs($this->customer);
+        $this->compare([$only], ['request' => $request->id])
+            ->assertRedirect(route('requests.show', $request))->assertSessionHas('error');
     }
 
     public function test_providers_ticked_on_the_discovery_page_are_compared(): void
