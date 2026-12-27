@@ -20,6 +20,12 @@
         <a href="{{ $serviceRequest ? route('requests.show', $serviceRequest) : url()->previous() }}" class="btn-secondary">Back</a>
     </div>
 
+    @if ($unavailable > 0)
+        <p class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            {{ $unavailable }} of the providers you picked {{ $unavailable === 1 ? 'isn\'t' : 'aren\'t' }} available right now, so {{ $unavailable === 1 ? 'it is' : 'they are' }} left out.
+        </p>
+    @endif
+
     <div class="mt-6 overflow-x-auto rounded-xl border bg-white">
         <table class="min-w-full text-sm">
             <thead>
