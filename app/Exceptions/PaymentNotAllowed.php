@@ -24,6 +24,11 @@ class PaymentNotAllowed extends RuntimeException
         return new self('This booking is already paid.');
     }
 
+    public static function notFree(): self
+    {
+        return new self('This booking still has an amount to pay.');
+    }
+
     public static function notRefundable(): self
     {
         return new self('Only a paid payment can be refunded.');

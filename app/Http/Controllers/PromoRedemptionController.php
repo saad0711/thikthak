@@ -29,7 +29,12 @@ class PromoRedemptionController extends Controller
             return back()->withErrors(['code' => $exception->getMessage()])->withInput();
         }
 
+        $booking->refresh();
+        $next = $booking->payable() > 0
+            ? 'You now pay '.$booking->payableLabel().'.'
+            : 'There is nothing left to pay, so this booking is marked as paid.';
+
         return redirect()->route('bookings.show', $booking)
-            ->with('status', 'Promo code '.$promo->code.' applied: '.\App\Support\Money::bdt($redemption->discount_amount).' off. You now pay '.$booking->fresh()->payableLabel().'.');
+            ->with('status', 'Promo code '.$promo->code.' applied: '.\App\Support\Money::bdt($redemption->discount_amount).' off. '.$next);
     }
 }

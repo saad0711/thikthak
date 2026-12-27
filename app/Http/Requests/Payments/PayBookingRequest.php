@@ -24,7 +24,7 @@ class PayBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'method' => ['required', Rule::enum(PaymentMethod::class)->only([PaymentMethod::Online, PaymentMethod::Cash])],
         ];
     }
 

@@ -29,7 +29,7 @@
                 <x-input label="Starts" name="starts_at" type="datetime-local" :value="$promoCode->starts_at?->format('Y-m-d\TH:i')" required />
                 <x-input label="Expires" name="expires_at" type="datetime-local" :value="$promoCode->expires_at?->format('Y-m-d\TH:i')" required />
                 <x-select label="Service category (optional)" name="service_category_id" :value="$promoCode->service_category_id"
-                          :options="$categories->pluck('name', 'id')->all()" placeholder="Any category" />
+                          :options="$categories" placeholder="Any category" />
                 <div></div>
                 <x-input label="Total uses (optional)" name="total_usage_limit" type="number" min="1" :value="$promoCode->total_usage_limit" hint="Leave empty for no limit." />
                 <x-input label="Uses per customer (optional)" name="per_user_usage_limit" type="number" min="1" :value="$promoCode->per_user_usage_limit" hint="Leave empty for no limit." />

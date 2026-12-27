@@ -114,6 +114,25 @@ class Payment extends Model
     }
 
     /**
+     * F9: a promo code covers the whole price, so there is nothing to pay.
+     * Record a ৳0 payment that is already Paid, with its receipt.
+     */
+    public static function settleFree(Booking $booking): self
+    {
+        return DB::transaction(function () use ($booking) {
+            $payment = self::initiate($booking, PaymentMethod::PromoCode);
+
+            if ((float) $payment->amount > 0) {
+                throw PaymentNotAllowed::notFree();
+            }
+
+            $payment->markPaid();
+
+            return $payment;
+        });
+    }
+
+    /**
      * Settle the payment: Paid, with the time and the gateway's reference,
      * and its PDF receipt. Safe to call twice (a gateway may report the same
      * payment from both the browser redirect and its server-to-server call).
@@ -299,6 +318,7 @@ class Payment extends Model
     {
         return match (true) {
             $this->method === PaymentMethod::Cash => 'Cash, confirmed by the provider',
+            $this->method === PaymentMethod::PromoCode => 'Covered by a promo code',
             $this->gateway === 'sslcommerz' => 'Online (SSLCommerz sandbox)',
             default => 'Online (ThikThak test gateway)',
         };

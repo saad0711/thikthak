@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\PromoCodeRequest;
 use App\Models\PromoCode;
 use App\Models\ServiceCategory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -26,7 +27,7 @@ class PromoCodeController extends Controller
     {
         return view('admin.promos.form', [
             'promoCode' => new PromoCode(['is_active' => true, 'min_order_amount' => 0]),
-            'categories' => ServiceCategory::active()->ordered()->get(),
+            'categories' => $this->categoryOptions(),
         ]);
     }
 
@@ -41,7 +42,7 @@ class PromoCodeController extends Controller
     {
         return view('admin.promos.form', [
             'promoCode' => $promoCode,
-            'categories' => ServiceCategory::active()->ordered()->get(),
+            'categories' => $this->categoryOptions($promoCode),
         ]);
     }
 
@@ -57,5 +58,24 @@ class PromoCodeController extends Controller
         $promoCode->update(['is_active' => ! $promoCode->is_active]);
 
         return back()->with('status', $promoCode->code.' is now '.($promoCode->is_active ? 'active' : 'switched off').'.');
+    }
+
+    /**
+     * The categories to choose from: the active ones, plus the code's own
+     * category even if it is switched off, so saving the form keeps it.
+     *
+     * @return array<int, string>
+     */
+    private function categoryOptions(?PromoCode $promoCode = null): array
+    {
+        return ServiceCategory::query()
+            ->where(fn (Builder $query) => $query->active()
+                ->when($promoCode?->service_category_id, fn (Builder $q, int $id) => $q->orWhere('id', $id)))
+            ->ordered()
+            ->get()
+            ->mapWithKeys(fn (ServiceCategory $category) => [
+                $category->id => $category->name.($category->is_active ? '' : ' (switched off)'),
+            ])
+            ->all();
     }
 }

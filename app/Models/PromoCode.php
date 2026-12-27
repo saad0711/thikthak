@@ -154,11 +154,18 @@ class PromoCode extends Model
 
             $locked->update(['discount' => $discount]);
 
-            return $code->redemptions()->create([
+            $redemption = $code->redemptions()->create([
                 'booking_id' => $locked->id,
                 'user_id' => $locked->customer_id,
                 'discount_amount' => $discount,
             ]);
+
+            // Nothing left to pay, so the booking counts as paid straight away (F8).
+            if ($locked->payable() <= 0) {
+                Payment::settleFree($locked);
+            }
+
+            return $redemption;
         });
     }
 

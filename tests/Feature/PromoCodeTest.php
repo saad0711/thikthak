@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Enums\ServiceRequestMode;
 use App\Enums\ServiceRequestStatus;
 use App\Models\Booking;
@@ -257,5 +258,63 @@ class PromoCodeTest extends TestCase
         $this->apply($booking, as: User::factory()->customer()->create())->assertForbidden();
         $this->apply($booking, as: $this->provider->user)->assertForbidden();
         $this->assertSame(0.0, (float) $booking->fresh()->discount);
+    }
+
+    public function test_editing_a_code_keeps_its_category_when_that_category_is_switched_off(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $promo = $this->promo(['service_category_id' => $this->plumbing->id]);
+        $this->plumbing->update(['is_active' => false]);
+        ServiceCategory::factory()->create(['name' => 'Old category', 'is_active' => false]);
+
+        // The form still offers and selects the code's own category, but no other inactive one.
+        $html = $this->actingAs($admin)->get(route('admin.promos.edit', $promo))->assertOk()
+            ->assertSee('Plumbing (switched off)')->assertDontSee('Old category')->getContent();
+        $this->assertMatchesRegularExpression('/<option value="'.$this->plumbing->id.'"\s+selected/', $html);
+
+        $this->actingAs($admin)->get(route('admin.promos.create'))->assertOk()->assertDontSee('Plumbing');
+    }
+
+    public function test_a_code_that_covers_the_whole_price_marks_the_booking_as_paid(): void
+    {
+        $booking = $this->finishedBooking();
+        $this->promo(['code' => 'FREE', 'discount_value' => 100]);
+
+        $this->apply($booking, 'FREE')->assertRedirect(route('bookings.show', $booking))
+            ->assertSessionHas('status', 'Promo code FREE applied: ৳900 off. There is nothing left to pay, so this booking is marked as paid.');
+
+        $payment = Payment::sole();
+        $this->assertSame(PaymentStatus::Paid, $payment->status);
+        $this->assertSame(PaymentMethod::PromoCode, $payment->method);
+        $this->assertSame('0.00', $payment->amount);
+        $this->assertSame('0.00', $payment->commission);
+        Storage::disk('local')->assertExists($payment->receipt_path);
+        $this->assertTrue($booking->fresh()->settledPayment()->is($payment));
+
+        $this->actingAs($this->customer)->get(route('bookings.show', $booking))->assertOk()
+            ->assertSee('Covered by a promo code')->assertDontSee('Pay ৳0');
+
+        // There is no money to give back.
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.payments.refund', $payment), ['reason' => 'Customer asked'])->assertForbidden();
+    }
+
+    public function test_a_booking_discounted_to_zero_earlier_is_settled_without_a_gateway(): void
+    {
+        $booking = $this->finishedBooking();
+        $booking->update(['discount' => 900]);
+
+        $this->actingAs($this->customer)->post(route('payments.store', $booking), ['method' => 'online'])
+            ->assertRedirect(route('bookings.show', $booking));
+        $this->assertSame(PaymentStatus::Paid, Payment::sole()->status);
+    }
+
+    public function test_a_customer_cannot_choose_promo_code_as_the_payment_method(): void
+    {
+        $booking = $this->finishedBooking();
+
+        $this->actingAs($this->customer)->post(route('payments.store', $booking), ['method' => 'promo_code'])
+            ->assertSessionHasErrors('method');
+        $this->assertDatabaseCount('payments', 0);
     }
 }

@@ -51,6 +51,7 @@ class PaymentPolicy
 
     public function refund(User $user, Payment $payment): bool
     {
-        return $user->isAdmin() && $payment->status === PaymentStatus::Paid;
+        // A ৳0 payment (F9, covered by a promo code) has nothing to give back.
+        return $user->isAdmin() && $payment->status === PaymentStatus::Paid && (float) $payment->amount > 0;
     }
 }

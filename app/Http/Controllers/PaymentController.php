@@ -43,6 +43,14 @@ class PaymentController extends Controller
         $gateway = $this->gateways->for();
 
         try {
+            // F9: a booking discounted to ৳0 before codes settled it automatically.
+            if ($booking->payable() <= 0) {
+                Payment::settleFree($booking);
+
+                return redirect()->route('bookings.show', $booking)
+                    ->with('status', 'There is nothing to pay, so this booking is marked as paid.');
+            }
+
             $payment = Payment::initiate($booking, $method, $gateway->name());
         } catch (PaymentNotAllowed $e) {
             return redirect()->route('bookings.show', $booking)->with('error', $e->getMessage());
