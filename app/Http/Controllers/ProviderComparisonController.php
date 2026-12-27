@@ -8,6 +8,7 @@ use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -28,13 +29,18 @@ class ProviderComparisonController extends Controller
 
     private const SLOT_SEARCH_DAYS = 14;
 
-    public function show(Request $request): View
+    public function show(Request $request): View|RedirectResponse
     {
         $ids = $this->selectedIds($request);
+        $serviceRequest = $this->ownedRequest($request);
 
-        abort_unless(count($ids) >= self::MIN && count($ids) <= self::MAX, 422, 'Pick between '.self::MIN.' and '.self::MAX.' providers to compare.');
+        if (count($ids) < self::MIN || count($ids) > self::MAX) {
+            return $this->pickAgain($serviceRequest, 'Pick between '.self::MIN.' and '.self::MAX.' providers to compare.');
+        }
 
+        // Only providers customers can find (F2): verified, active and not suspended.
         $providers = ProviderProfile::query()
+            ->discoverable()
             ->with([
                 'user',
                 'services',
@@ -47,14 +53,26 @@ class ProviderComparisonController extends Controller
             ->sortBy(fn (ProviderProfile $provider) => array_search($provider->id, $ids))
             ->values();
 
-        abort_unless($providers->count() === count($ids), 404);
+        if ($providers->count() < self::MIN) {
+            return $this->pickAgain($serviceRequest, 'Some of those providers aren\'t available right now. Pick at least '.self::MIN.' available providers to compare.');
+        }
 
-        $serviceRequest = $this->ownedRequest($request);
+        $unavailable = count($ids) - $providers->count();
         $service = $serviceRequest?->service ?? Service::find($request->integer('service') ?: null);
 
         $rows = $this->rows($providers, $serviceRequest, $service);
 
-        return view('providers.compare', compact('providers', 'rows', 'service', 'serviceRequest'));
+        return view('providers.compare', compact('providers', 'rows', 'service', 'serviceRequest', 'unavailable'));
+    }
+
+    /**
+     * Back to where the providers are picked: the customer's request, or discovery.
+     */
+    private function pickAgain(?ServiceRequest $serviceRequest, string $message): RedirectResponse
+    {
+        return ($serviceRequest
+            ? redirect()->route('requests.show', $serviceRequest)
+            : redirect()->route('providers.index'))->with('error', $message);
     }
 
     /**

@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
@@ -247,10 +248,11 @@ class Booking extends Model
 
     /**
      * Either side can cancel any upcoming booking. Late ones are flagged, not blocked.
+     * A job already in progress can't be cancelled, even if it started before its booked time.
      */
     public function canBeCancelled(): bool
     {
-        return $this->isUpcoming();
+        return $this->isUpcoming() && $this->hasNotStarted();
     }
 
     public static function noShowMinutes(): int
@@ -313,29 +315,47 @@ class Booking extends Model
     /**
      * Cancel the booking. The slot becomes free again (only active bookings hold
      * slots), and the customer's request is closed as Cancelled.
+     *
+     * The row is locked and read again first, so cancelling can't cross with
+     * the provider moving the job on (F15 advanceTo() does the same).
      */
     public function cancel(UserRole $by, ?string $reason = null): void
     {
-        if (! $this->canBeCancelledBy($by)) {
-            throw new LogicException('This booking can no longer be cancelled.');
-        }
+        DB::transaction(function () use ($by, $reason) {
+            $this->lockAndReload();
 
-        // Never "late" when the provider didn't show up or an admin cancelled it.
-        $this->is_late_cancellation = $by !== UserRole::Admin
-            && ! $this->isNoShow()
-            && ! $this->isInFreeCancellationWindow();
-        $this->status = BookingStatus::Cancelled;
-        $this->cancelled_at = now();
-        $this->cancelled_by = $by;
-        $this->cancel_reason = filled($reason) ? $reason : null;
-        $this->save();
+            if (! $this->canBeCancelledBy($by)) {
+                throw new LogicException('This booking can no longer be cancelled.');
+            }
 
-        $request = $this->serviceRequest;
-        if ($request->status->canMoveTo(ServiceRequestStatus::Cancelled)) {
-            $request->cancelled_at = now();
-            $request->cancel_reason = 'Booking cancelled by the '.$this->cancelledByLabel().'.';
-            $request->transitionTo(ServiceRequestStatus::Cancelled);
-        }
+            // Never "late" when the provider didn't show up or an admin cancelled it.
+            $this->is_late_cancellation = $by !== UserRole::Admin
+                && ! $this->isNoShow()
+                && ! $this->isInFreeCancellationWindow();
+            $this->status = BookingStatus::Cancelled;
+            $this->cancelled_at = now();
+            $this->cancelled_by = $by;
+            $this->cancel_reason = filled($reason) ? $reason : null;
+            $this->save();
+
+            $request = $this->serviceRequest;
+            if ($request->status->canMoveTo(ServiceRequestStatus::Cancelled)) {
+                $request->cancelled_at = now();
+                $request->cancel_reason = 'Booking cancelled by the '.$this->cancelledByLabel().'.';
+                $request->transitionTo(ServiceRequestStatus::Cancelled);
+            }
+        });
+    }
+
+    /**
+     * Lock this booking's row until the transaction ends, and take its latest
+     * values, in case someone else changed it since it was loaded.
+     */
+    private function lockAndReload(): void
+    {
+        $latest = self::query()->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
+
+        $this->setRawAttributes($latest->getAttributes(), true);
     }
 
     /**

@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
+use LogicException;
 
 /**
  * F7: customers book a provider's free slot, see their upcoming and past
@@ -152,7 +153,13 @@ class BookingController extends Controller
 
     public function cancel(CancelBookingRequest $request, Booking $booking): RedirectResponse
     {
-        $booking->cancel(UserRole::Customer, $request->validated('cancel_reason'));
+        try {
+            $booking->cancel(UserRole::Customer, $request->validated('cancel_reason'));
+        } catch (LogicException $e) {
+            // The job started (or was cancelled) while this page was open.
+            return back()->with('error', $e->getMessage());
+        }
+
         app(NotificationDispatcher::class)->send(
             $booking->providerProfile->user,
             'booking.cancelled',

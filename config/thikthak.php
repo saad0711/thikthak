@@ -35,6 +35,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Provider verification (F17)
+    |--------------------------------------------------------------------------
+    |
+    | The size limit for each NID photo and the extra document. Phone photos are
+    | often 3 to 5 MB. PHP's own upload_max_filesize must be at least this big.
+    |
+    */
+
+    'verification' => [
+        'max_file_kb' => 5120,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Service request rules (F4)
     |--------------------------------------------------------------------------
     */

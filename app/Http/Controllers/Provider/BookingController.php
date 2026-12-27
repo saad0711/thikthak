@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use LogicException;
 
 /**
  * F7, provider side: see the appointments customers booked, and cancel one if
@@ -51,7 +52,13 @@ class BookingController extends Controller
 
     public function cancel(CancelBookingRequest $request, Booking $booking): RedirectResponse
     {
-        $booking->cancel(UserRole::Provider, $request->validated('cancel_reason'));
+        try {
+            $booking->cancel(UserRole::Provider, $request->validated('cancel_reason'));
+        } catch (LogicException $e) {
+            // The job started (or was cancelled) while this page was open.
+            return back()->with('error', $e->getMessage());
+        }
+
         app(NotificationDispatcher::class)->send(
             $booking->customer,
             'booking.cancelled',

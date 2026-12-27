@@ -27,7 +27,7 @@ class VerificationController extends Controller
     public function approve(VerificationRequest $verificationRequest): RedirectResponse
     {
         $this->authorize('review', $verificationRequest);
-        DB::transaction(fn () => VerificationRequest::whereKey($verificationRequest)->lockForUpdate()->firstOrFail()->approve(request()->user()));
+        DB::transaction(fn () => VerificationRequest::whereKey($verificationRequest)->lockForUpdate()->firstOrFail()->approve(request()->user()), attempts: 3);
         return redirect()->route('admin.verifications.show', $verificationRequest)->with('status', 'Provider verification approved.');
     }
 
