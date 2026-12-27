@@ -31,8 +31,13 @@ class VerificationController extends Controller
             return back()->withErrors(['verification' => 'You already have a verification request under review.']);
         }
 
-        $folder = 'verifications/'.$profile->id.'/'.now()->format('YmdHis');
         $data = $request->validated();
+
+        if (VerificationRequest::nidIsTaken($data['nid_number'], $profile->id)) {
+            return back()->withErrors(['nid_number' => 'This NID is already verified on another account.']);
+        }
+
+        $folder = 'verifications/'.$profile->id.'/'.now()->format('YmdHis');
 
         $profile->verificationRequests()->create([
             'nid_number' => $data['nid_number'],
