@@ -43,7 +43,7 @@
                     <a href="{{ route('admin.services.index') }}" class="{{ $navLink('admin.services.*') }}">Services list</a>
                     <a href="{{ route('admin.verifications.index') }}" class="{{ $navLink('admin.verifications.*') }}">Verifications</a>
                     <a href="{{ route('admin.payments.index') }}" class="{{ $navLink('admin.payments.*') }}">Payments</a>
-
+                    <a href="{{ route('admin.payout-requests.index') }}" class="{{ $navLink('admin.payout-requests.*') }}">Payout requests</a>
                     <a href="{{ route('admin.promos.index') }}" class="{{ $navLink('admin.promos.*') }}">Promo codes</a>
                     <a href="{{ route('admin.analytics') }}" class="{{ $navLink('admin.analytics') }}">Analytics</a>
                     <a href="{{ route('admin.users.index') }}" class="{{ $navLink('admin.users.*') }}">Users</a>
