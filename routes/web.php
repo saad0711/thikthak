@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\PayoutRequestController as AdminPayoutRequestController;
 use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\ModerationLogController;
 
@@ -56,6 +57,7 @@ use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ProviderEarningsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationPreferenceController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -196,7 +198,12 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
 
         // F10: reply once to a review
         Route::post('/reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
-
+        // F16: Earnings and payout requests
+        Route::get('/earnings', [ProviderEarningsController::class, 'index'])
+            ->name('earnings.index');
+        
+        Route::post('/payout-requests', [ProviderEarningsController::class, 'store'])
+            ->name('payout-requests.store');
         // F6: Instant jobs offered to this provider
         Route::get('/instant', [InstantJobController::class, 'index'])->name('instant.index');
         Route::post('/instant/{dispatchOffer}/accept', [InstantJobController::class, 'accept'])->name('instant.accept');
@@ -257,7 +264,18 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
         Route::post('/payments/{payment}/refund', [AdminPaymentController::class, 'refund'])->name('payments.refund');
 
-
+        // F16: Admin payout management
+        Route::get('/payout-requests', [AdminPayoutRequestController::class, 'index'])
+            ->name('payout-requests.index');
+        
+        Route::post('/payout-requests/{payoutRequest}/approve', [AdminPayoutRequestController::class, 'approve'])
+            ->name('payout-requests.approve');
+        
+        Route::post('/payout-requests/{payoutRequest}/reject', [AdminPayoutRequestController::class, 'reject'])
+            ->name('payout-requests.reject');
+        
+        Route::post('/payout-requests/{payoutRequest}/mark-paid', [AdminPayoutRequestController::class, 'markPaid'])
+            ->name('payout-requests.mark-paid');
         // F9: Promo codes
         Route::resource('promos', PromoCodeController::class)->except('show', 'destroy')->parameters(['promos' => 'promoCode']);
         Route::patch('/promos/{promoCode}/toggle', [PromoCodeController::class, 'toggle'])->name('promos.toggle');
