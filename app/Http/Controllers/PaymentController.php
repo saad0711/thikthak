@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Exceptions\PaymentGatewayError;
 use App\Exceptions\PaymentNotAllowed;
 use App\Http\Requests\Payments\PayBookingRequest;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Payments\GatewayManager;
+use App\Services\ProviderEarningsService;
 use App\Payments\TestGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,7 +57,16 @@ class PaymentController extends Controller
         } catch (PaymentNotAllowed $e) {
             return redirect()->route('bookings.show', $booking)->with('error', $e->getMessage());
         }
+        $earnings = app(ProviderEarningsService::class);
 
+        $booking->payments()
+            ->where('status', PaymentStatus::Cancelled->value)
+            ->where('f16_earning_state', 'pending')
+            ->get()
+            ->each(fn (Payment $oldPayment) => $earnings->syncPayment($oldPayment->providerProfile, $oldPayment));
+        
+        $earnings->syncPayment($payment->providerProfile, $payment);
+        
         if ($method === PaymentMethod::Cash) {
             return redirect()->route('bookings.show', $booking)
                 ->with('status', 'Pay '.$payment->amountLabel().' in cash to the provider. Once they confirm it, your receipt appears here.');
@@ -65,6 +76,8 @@ class PaymentController extends Controller
             return redirect()->away($gateway->checkoutUrl($payment));
         } catch (PaymentGatewayError $e) {
             $payment->fail();
+            
+            app(ProviderEarningsService::class)->syncPayment($payment->providerProfile, $payment);
 
             return redirect()->route('bookings.show', $booking)->with('error', $e->getMessage());
         }
