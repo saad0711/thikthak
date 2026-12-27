@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\MatchingWeightsController;
 
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\PromoCodeController;
+use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -280,6 +281,10 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::resource('promos', PromoCodeController::class)->except('show', 'destroy')->parameters(['promos' => 'promoCode']);
         Route::patch('/promos/{promoCode}/toggle', [PromoCodeController::class, 'toggle'])->name('promos.toggle');
 
+        // F10: reported and hidden reviews
+        Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
+        Route::post('/reviews/{review}/moderate', [AdminReviewController::class, 'moderate'])->name('reviews.moderate');
+
         // F20: Admin analytics and user moderation
         Route::get('/analytics', AnalyticsController::class)->name('analytics');
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
@@ -307,6 +312,9 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
     Route::get('/disputes/{dispute}', [DisputeController::class, 'show'])->name('disputes.show');
     Route::post('/disputes/{dispute}/evidence', [DisputeController::class, 'storeEvidence'])->name('disputes.evidence.store');
     Route::get('/disputes/{dispute}/evidence/{evidence}', [DisputeEvidenceController::class, 'show'])->name('disputes.evidence.show');
+
+    // F10: report a review to the admins
+    Route::post('/reviews/{review}/report', [ReviewController::class, 'report'])->name('reviews.report');
 
     // F17: NID files, for the admin and the provider who uploaded them
     Route::get('/verification-documents/{verificationRequest}/{document}', [VerificationDocumentController::class, 'show'])

@@ -24,6 +24,11 @@ class ModerationNotAllowed extends RuntimeException
         return new self('This account isn\'t suspended or banned.');
     }
 
+    public static function reviewAlreadyHandled(): self
+    {
+        return new self('That can\'t be done to this review now. Another admin may have handled it already.');
+    }
+
     public static function alreadyBanned(): self
     {
         return new self('This account is already banned. Reinstate it first to change that.');

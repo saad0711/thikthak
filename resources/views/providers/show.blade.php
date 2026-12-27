@@ -105,6 +105,7 @@
                 @if ($review->comment)
                     <p class="mt-2 whitespace-pre-line">{{ $review->comment }}</p>
                 @endif
+                @include('reviews._photos')
 
                 @if ($review->provider_reply)
                     <div class="mt-3 rounded bg-teal-50 p-3 text-sm">
@@ -117,6 +118,27 @@
                         <x-textarea label="Your reply (you can reply once)" name="provider_reply" rows="2" maxlength="1000" required />
                         <button type="submit" class="btn-secondary">Post reply</button>
                     </form>
+                @endif
+
+                {{-- Report the review to the admins, once. --}}
+                @if (auth()->user() && $review->canBeReportedBy(auth()->user()))
+                    @if ($review->isReportedBy(auth()->user()))
+                        <p class="mt-2 text-xs text-gray-500">You reported this review.</p>
+                    @else
+                        @php($bag = $errors->getBag('review'.$review->id))
+                        <details class="mt-2 text-sm" @if ($bag->any()) open @endif>
+                            <summary class="cursor-pointer text-xs text-gray-500 hover:text-gray-800">Report review</summary>
+                            <form method="POST" action="{{ route('reviews.report', $review) }}" class="mt-2 space-y-2">
+                                @csrf
+                                <label for="report_{{ $review->id }}" class="label">What is wrong with this review?</label>
+                                <textarea id="report_{{ $review->id }}" name="reason" rows="2" minlength="5" maxlength="500" required class="input">{{ $bag->any() ? old('reason') : '' }}</textarea>
+                                @if ($bag->any())
+                                    <p class="field-error">{{ $bag->first() }}</p>
+                                @endif
+                                <button type="submit" class="btn-secondary">Send report</button>
+                            </form>
+                        </details>
+                    @endif
                 @endif
             </article>
         @empty

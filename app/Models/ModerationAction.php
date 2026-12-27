@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * F20: one entry in the moderation log: which admin did what to whom, why,
- * and when (created_at).
+ * and when (created_at). For a decision about a review (F10), the user is the
+ * customer who wrote it.
  */
 #[Fillable(['action', 'reason', 'suspended_until'])]
 class ModerationAction extends Model
@@ -38,12 +39,21 @@ class ModerationAction extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * The review the decision was about (F10), if any.
+     *
+     * @return BelongsTo<Review, $this>
+     */
+    public function review(): BelongsTo
+    {
+        return $this->belongsTo(Review::class);
+    }
+
     public function summary(): string
     {
         return match ($this->action) {
             ModerationActionType::Suspend => 'Suspended until '.$this->suspended_until?->format('j M Y, g:i a'),
-            ModerationActionType::Ban => 'Banned',
-            ModerationActionType::Reinstate => 'Reinstated',
+            default => $this->action->label(),
         };
     }
 }

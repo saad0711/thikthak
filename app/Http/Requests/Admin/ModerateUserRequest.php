@@ -27,7 +27,7 @@ class ModerateUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'action' => ['required', Rule::enum(ModerationActionType::class)],
+            'action' => ['required', Rule::enum(ModerationActionType::class)->only(ModerationActionType::forUsers())],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
             'days' => ['required_if:action,suspend', 'nullable', 'integer', Rule::in(self::SUSPENSION_DAYS)],
         ];

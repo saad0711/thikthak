@@ -45,6 +45,7 @@
         <a href="{{ route('admin.promos.index') }}" class="btn-secondary">Promo codes</a>
         <a href="{{ route('admin.analytics') }}" class="btn-secondary">Analytics</a>
         <a href="{{ route('admin.users.index') }}" class="btn-secondary">Users and moderation</a>
+        <a href="{{ route('admin.reviews.index') }}" class="btn-secondary">Reported reviews</a>
 
         <a href="{{ route('admin.matching.edit') }}" class="btn-secondary">Smart matching weights</a>
         <a href="{{ route('admin.disputes.index') }}" class="btn-secondary">Dispute queue</a>

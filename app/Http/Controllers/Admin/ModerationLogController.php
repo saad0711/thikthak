@@ -15,7 +15,7 @@ class ModerationLogController extends Controller
     {
         return view('admin.moderation.index', [
             'actions' => ModerationAction::query()
-                ->with(['admin', 'target'])
+                ->with(['admin', 'target', 'review.providerProfile.user'])
                 ->latest()
                 ->latest('id')
                 ->paginate(25),

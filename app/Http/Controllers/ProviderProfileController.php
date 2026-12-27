@@ -19,7 +19,7 @@ class ProviderProfileController extends Controller
             'services' => fn ($query) => $query->available(),
             'certifications',
             'portfolioItems',
-            'reviews' => fn ($query) => $query->where('moderation_status', 'visible')->with('customer')->latest(),
+            'reviews' => fn ($query) => $query->where('moderation_status', 'visible')->with(['customer', 'photos', 'reports'])->latest(),
         ]);
 
         return view('providers.show', [

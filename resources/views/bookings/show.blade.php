@@ -154,12 +154,16 @@
                 @php($review = $booking->review)
                 <section class="card text-sm" id="review">
                     <h2 class="font-semibold">Your review</h2>
+                    @if ($review->isHidden())
+                        <p class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-900">The ThikThak team has hidden this review, so other people can't see it.</p>
+                    @endif
                     <p class="mt-2 text-stone-700">
                         Quality {{ $review->quality_score }}/5 · Punctuality {{ $review->punctuality_score }}/5 · Value {{ $review->value_score }}/5
                     </p>
                     @if ($review->comment)
                         <p class="mt-2 whitespace-pre-line text-stone-700">{{ $review->comment }}</p>
                     @endif
+                    @include('reviews._photos')
                     @if ($review->provider_reply)
                         <p class="mt-3 rounded bg-teal-50 p-3"><strong>Reply from {{ $booking->providerProfile->user->name }}:</strong> {{ $review->provider_reply }}</p>
                     @endif
@@ -167,7 +171,7 @@
             @elseif ($booking->canBeReviewed())
                 <section class="card" id="review">
                     <h2 class="font-semibold">Rate {{ $booking->providerProfile->user->name }}</h2>
-                    <form method="POST" action="{{ route('bookings.reviews.store', $booking) }}" class="mt-4 space-y-4">
+                    <form method="POST" action="{{ route('bookings.reviews.store', $booking) }}" enctype="multipart/form-data" class="mt-4 space-y-4">
                         @csrf
                         <div class="grid gap-4 sm:grid-cols-3">
                             @foreach (['quality_score' => 'Quality', 'punctuality_score' => 'Punctuality', 'value_score' => 'Value for money'] as $field => $label)
@@ -175,6 +179,13 @@
                             @endforeach
                         </div>
                         <x-textarea label="Comment (optional)" name="comment" rows="3" maxlength="2000" />
+                        <div>
+                            <x-input label="Photos (optional)" name="photos[]" id="photos" type="file" multiple accept="image/jpeg,image/png,image/webp"
+                                     :hint="'Up to '.config('thikthak.reviews.max_photos').' photos. JPG, PNG or WEBP, '.(config('thikthak.reviews.max_photo_kb') / 1024).' MB each.'" />
+                            @foreach (collect($errors->get('photos'))->merge(collect($errors->get('photos.*'))->flatten())->unique() as $message)
+                                <p class="field-error">{{ $message }}</p>
+                            @endforeach
+                        </div>
                         <button type="submit" class="btn-primary">Post review</button>
                     </form>
                 </section>

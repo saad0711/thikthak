@@ -7,7 +7,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="page-title">Moderation log</h1>
-            <p class="mt-1 text-sm text-stone-600">Every suspension, ban and reinstatement, with the admin and the time.</p>
+            <p class="mt-1 text-sm text-stone-600">Every suspension, ban, reinstatement and review decision, with the admin and the time.</p>
         </div>
         <a href="{{ route('admin.users.index') }}" class="btn-secondary">Users</a>
     </div>
@@ -30,6 +30,9 @@
                         <td class="px-4 py-3">{{ $action->admin?->name ?? 'A removed admin' }}</td>
                         <td class="px-4 py-3">
                             <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium {{ $action->action->badgeClasses() }}">{{ $action->action->label() }}</span>
+                            @if ($action->review)
+                                <span class="block text-xs text-stone-500">review #{{ $action->review_id }} of {{ $action->review->providerProfile->user->name }}</span>
+                            @endif
                             @if ($action->suspended_until)
                                 <span class="block text-xs text-stone-500">until {{ $action->suspended_until->format('j M Y') }}</span>
                             @endif
@@ -49,8 +52,8 @@
     <section class="card mt-6 text-sm">
         <h2 class="font-semibold">Reported reviews</h2>
         <p class="mt-1 text-stone-600">
-            Reviews arrive with F10 Ratings &amp; Reviews. Once it is added, reviews that people report are listed here
-            for an admin to keep or hide, and each decision is logged like the actions above.
+            Reviews that people report wait for an admin to keep or hide them. Each decision is logged above.
         </p>
+        <a href="{{ route('admin.reviews.index') }}" class="link mt-2 inline-block">Go to reviews</a>
     </section>
 @endsection

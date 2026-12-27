@@ -3,14 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ReplyToReviewRequest;
+use App\Http\Requests\ReportReviewRequest;
 use App\Http\Requests\StoreReviewRequest;
 use App\Models\Booking;
 use App\Models\Review;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 
 /**
  * F10 Ratings & Reviews: the customer reviews a completed, paid booking once,
- * and the provider can reply once.
+ * and the provider can reply once. Other users can report a review.
  */
 class ReviewController extends Controller
 {
@@ -24,11 +26,20 @@ class ReviewController extends Controller
 
         abort_unless($booking->canBeReviewed(), 403, 'You can review a booking once the job is done, confirmed and paid.');
 
-        $booking->review()->create([
-            ...$request->validated(),
-            'customer_id' => $booking->customer_id,
-            'provider_profile_id' => $booking->provider_profile_id,
-        ]);
+        DB::transaction(function () use ($request, $booking) {
+            $review = $booking->review()->create([
+                ...$request->safe()->except('photos'),
+                'customer_id' => $booking->customer_id,
+                'provider_profile_id' => $booking->provider_profile_id,
+            ]);
+
+            foreach (array_values($request->file('photos', [])) as $index => $file) {
+                $review->photos()->create([
+                    'path' => $file->store("reviews/{$review->id}", 'public'),
+                    'sort_order' => $index + 1,
+                ]);
+            }
+        });
 
         return redirect()->route('bookings.show', $booking)->with('status', 'Thanks, your review is posted.');
     }
@@ -41,5 +52,22 @@ class ReviewController extends Controller
 
         return redirect()->to(route('providers.show', $review->provider_profile_id).'#reviews')
             ->with('status', 'Your reply is posted.');
+    }
+
+    /**
+     * Report a review to the admins, once per user.
+     */
+    public function report(ReportReviewRequest $request, Review $review): RedirectResponse
+    {
+        $report = $review->reports()->createOrFirst(
+            ['user_id' => $request->user()->id],
+            ['reason' => $request->validated('reason')],
+        );
+
+        $page = redirect()->to(route('providers.show', $review->provider_profile_id).'#reviews');
+
+        return $report->wasRecentlyCreated
+            ? $page->with('status', 'Thanks, an admin will look at this review.')
+            : $page->with('error', 'You have already reported this review.');
     }
 }

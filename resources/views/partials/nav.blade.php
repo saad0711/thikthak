@@ -47,6 +47,7 @@
                     <a href="{{ route('admin.promos.index') }}" class="{{ $navLink('admin.promos.*') }}">Promo codes</a>
                     <a href="{{ route('admin.analytics') }}" class="{{ $navLink('admin.analytics') }}">Analytics</a>
                     <a href="{{ route('admin.users.index') }}" class="{{ $navLink('admin.users.*') }}">Users</a>
+                    <a href="{{ route('admin.reviews.index') }}" class="{{ $navLink('admin.reviews.*') }}">Reviews</a>
 
                     <a href="{{ route('admin.matching.edit') }}" class="{{ $navLink('admin.matching.*') }}">Matching</a>
                     <a href="{{ route('admin.disputes.index') }}" class="{{ $navLink('admin.disputes.*') }}">Disputes</a>
