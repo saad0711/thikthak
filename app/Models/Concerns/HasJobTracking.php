@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Models\JobStatusUpdate;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
@@ -19,6 +20,11 @@ use LogicException;
 trait HasJobTracking
 {
     public const AUTO_CONFIRM_HOURS = 24;
+
+    /** Start code tries per booking before the provider has to wait. */
+    public const START_CODE_TRIES = 5;
+
+    public const START_CODE_WAIT_MINUTES = 15;
 
     /**
      * Every new booking gets a start code (F5 quotes, F6 instant jobs and F7 slots).
@@ -111,22 +117,31 @@ trait HasJobTracking
     /**
      * Move the job one step forward and add it to the timeline.
      * Completed goes through complete(), so the request and payment rules run too.
+     *
+     * The row is locked and read again first, so a job the customer has just
+     * cancelled can't become active again.
      */
     public function advanceTo(BookingStatus $status, ?string $note = null): void
     {
-        if ($status !== $this->nextJobStatus()) {
-            throw new LogicException('The job can only move to the next step.');
-        }
+        DB::transaction(function () use ($status, $note) {
+            $this->lockAndReload();
 
-        if ($status === BookingStatus::Completed) {
-            $this->complete($note);
+            if ($status !== $this->nextJobStatus()) {
+                throw new LogicException($this->status === BookingStatus::Cancelled
+                    ? 'This booking has been cancelled.'
+                    : 'The job can only move to the next step.');
+            }
 
-            return;
-        }
+            if ($status === BookingStatus::Completed) {
+                $this->complete($note);
 
-        $this->status = $status;
-        $this->save();
-        $this->recordStatus($status, $note);
+                return;
+            }
+
+            $this->status = $status;
+            $this->save();
+            $this->recordStatus($status, $note);
+        });
     }
 
     public function recordStatus(BookingStatus $status, ?string $note = null): void

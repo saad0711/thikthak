@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateJobStatusRequest;
 use App\Models\Booking;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 use LogicException;
 
@@ -41,8 +42,8 @@ class JobStatusController extends Controller
             return back()->with('error', 'The job can only move to the next step.');
         }
 
-        if ($status === BookingStatus::InProgress && ! $booking->startCodeMatches($request->validated('start_code'))) {
-            return back()->withErrors(['start_code' => 'That start code is not right. Ask the customer for the 4-digit code on their booking page.']);
+        if ($status === BookingStatus::InProgress && ($problem = $this->startCodeProblem($booking, $request->validated('start_code')))) {
+            return back()->withErrors(['start_code' => $problem]);
         }
 
         try {
@@ -72,6 +73,32 @@ class JobStatusController extends Controller
         $booking->confirmCompletion();
 
         return back()->with('status', 'Thanks for confirming the job is done.');
+    }
+
+    /**
+     * What is wrong with the start code, or null if it is right.
+     *
+     * Business rule: a few tries per booking, then a wait, so the code can't be
+     * guessed. The try is counted before the code is checked, so sending many
+     * at the same moment doesn't get round the limit.
+     */
+    private function startCodeProblem(Booking $booking, string $code): ?string
+    {
+        $key = 'start-code:'.$booking->id;
+
+        if (RateLimiter::hit($key, Booking::START_CODE_WAIT_MINUTES * 60) > Booking::START_CODE_TRIES) {
+            $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
+
+            return 'Too many wrong start codes. Try again in '.$minutes.' '.str('minute')->plural($minutes).'.';
+        }
+
+        if (! $booking->startCodeMatches($code)) {
+            return 'That start code is not right. Ask the customer for the 4-digit code on their booking page.';
+        }
+
+        RateLimiter::clear($key);
+
+        return null;
     }
 
     private function ensureItsProvider(Request $request, Booking $booking): void

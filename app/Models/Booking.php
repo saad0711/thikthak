@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
@@ -247,7 +248,8 @@ class Booking extends Model
      */
     public function canBeCancelled(): bool
     {
-        return $this->isUpcoming();
+        // A job already in progress can't be cancelled, even if it started before its booked time.
+        return $this->isUpcoming() && $this->status !== BookingStatus::InProgress;
     }
 
     /**
@@ -266,23 +268,39 @@ class Booking extends Model
      */
     public function cancel(UserRole $by, ?string $reason = null): void
     {
-        if (! $this->canBeCancelled()) {
-            throw new LogicException('Only upcoming bookings can be cancelled.');
-        }
+        DB::transaction(function () use ($by, $reason) {
+            // Locked and read again, so cancelling can't cross with the provider moving the job on (F15).
+            $this->lockAndReload();
 
-        $this->is_late_cancellation = ! $this->isInFreeCancellationWindow();
-        $this->status = BookingStatus::Cancelled;
-        $this->cancelled_at = now();
-        $this->cancelled_by = $by;
-        $this->cancel_reason = filled($reason) ? $reason : null;
-        $this->save();
+            if (! $this->canBeCancelled()) {
+                throw new LogicException('Only upcoming bookings can be cancelled.');
+            }
 
-        $request = $this->serviceRequest;
-        if ($request->status->canMoveTo(ServiceRequestStatus::Cancelled)) {
-            $request->cancelled_at = now();
-            $request->cancel_reason = 'Booking cancelled by the '.($by === UserRole::Provider ? 'provider' : 'customer').'.';
-            $request->transitionTo(ServiceRequestStatus::Cancelled);
-        }
+            $this->is_late_cancellation = ! $this->isInFreeCancellationWindow();
+            $this->status = BookingStatus::Cancelled;
+            $this->cancelled_at = now();
+            $this->cancelled_by = $by;
+            $this->cancel_reason = filled($reason) ? $reason : null;
+            $this->save();
+
+            $request = $this->serviceRequest;
+            if ($request->status->canMoveTo(ServiceRequestStatus::Cancelled)) {
+                $request->cancelled_at = now();
+                $request->cancel_reason = 'Booking cancelled by the '.($by === UserRole::Provider ? 'provider' : 'customer').'.';
+                $request->transitionTo(ServiceRequestStatus::Cancelled);
+            }
+        });
+    }
+
+    /**
+     * Lock this booking's row until the transaction ends, and take its latest
+     * values, in case someone else changed it since it was loaded.
+     */
+    private function lockAndReload(): void
+    {
+        $latest = self::query()->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
+
+        $this->setRawAttributes($latest->getAttributes(), true);
     }
 
     /**

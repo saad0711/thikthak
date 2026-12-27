@@ -5,6 +5,7 @@ namespace Tests\Feature\Bookings;
 use App\Enums\BookingStatus;
 use App\Enums\ServiceRequestMode;
 use App\Enums\ServiceRequestStatus;
+use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\ProviderProfile;
 use App\Models\Service;
@@ -12,6 +13,7 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use LogicException;
 use Tests\Concerns\MakesProviders;
 use Tests\TestCase;
 
@@ -201,5 +203,93 @@ class JobStatusTrackingTest extends TestCase
     public function test_the_auto_confirm_command_is_scheduled_hourly(): void
     {
         $this->artisan('schedule:list')->expectsOutputToContain('bookings:auto-confirm');
+    }
+
+    public function test_a_job_in_progress_cannot_be_cancelled_even_before_its_booked_time(): void
+    {
+        // The provider arrives early: it is 08:00 and the job is booked for 10:00.
+        $this->moveTo(BookingStatus::OnTheWay);
+        $this->moveTo(BookingStatus::Arrived);
+        $this->assertTrue($this->booking->fresh()->canBeCancelled(), 'Arrived, not started: still cancellable.');
+
+        $this->moveTo(BookingStatus::InProgress, ['start_code' => $this->booking->start_code]);
+        $started = $this->booking->fresh();
+        $this->assertTrue($started->scheduled_start->isFuture());
+        $this->assertFalse($started->canBeCancelled());
+
+        $this->actingAs($this->customer)->get(route('bookings.show', $started))->assertOk()->assertDontSee('Cancel this booking');
+        $this->actingAs($this->customer)->post(route('bookings.cancel', $started))->assertForbidden();
+        $this->actingAs($this->provider->user)
+            ->post(route('provider.bookings.cancel', $started), ['cancel_reason' => 'Changed my mind'])->assertForbidden();
+
+        $this->assertSame(BookingStatus::InProgress, $this->booking->fresh()->status);
+    }
+
+    public function test_after_five_wrong_start_codes_the_provider_has_to_wait(): void
+    {
+        $this->moveTo(BookingStatus::OnTheWay);
+        $this->moveTo(BookingStatus::Arrived);
+        $right = ['start_code' => $this->booking->start_code];
+        $wrong = ['start_code' => $this->booking->start_code === '0000' ? '1111' : '0000'];
+
+        foreach (range(1, 5) as $try) {
+            $this->moveTo(BookingStatus::InProgress, $wrong)
+                ->assertSessionHasErrors(['start_code' => 'That start code is not right. Ask the customer for the 4-digit code on their booking page.']);
+        }
+
+        // Now even the right code is refused, so guessing on doesn't help.
+        $this->moveTo(BookingStatus::InProgress, $right)
+            ->assertSessionHasErrors(['start_code' => 'Too many wrong start codes. Try again in 15 minutes.']);
+        $this->assertSame(BookingStatus::Arrived, $this->booking->fresh()->status);
+
+        $this->travel(15)->minutes();
+        $this->moveTo(BookingStatus::InProgress, $right)->assertSessionHasNoErrors();
+        $this->assertSame(BookingStatus::InProgress, $this->booking->fresh()->status);
+    }
+
+    public function test_the_right_start_code_works_on_the_fifth_try(): void
+    {
+        $this->moveTo(BookingStatus::OnTheWay);
+        $this->moveTo(BookingStatus::Arrived);
+        $wrong = $this->booking->start_code === '0000' ? '1111' : '0000';
+
+        foreach (range(1, 4) as $try) {
+            $this->moveTo(BookingStatus::InProgress, ['start_code' => $wrong]);
+        }
+
+        $this->moveTo(BookingStatus::InProgress, ['start_code' => $this->booking->start_code])->assertSessionHasNoErrors();
+        $this->assertSame(BookingStatus::InProgress, $this->booking->fresh()->status);
+    }
+
+    public function test_a_job_cancelled_a_moment_earlier_does_not_become_active_again(): void
+    {
+        // Both sides loaded the booking before either saved it.
+        $providersCopy = Booking::findOrFail($this->booking->id);
+        Booking::findOrFail($this->booking->id)->cancel(UserRole::Customer);
+
+        try {
+            $providersCopy->advanceTo(BookingStatus::OnTheWay);
+            $this->fail('A cancelled job must not move on.');
+        } catch (LogicException $e) {
+            $this->assertSame('This booking has been cancelled.', $e->getMessage());
+        }
+
+        $this->assertSame(BookingStatus::Cancelled, $this->booking->fresh()->status);
+        $this->assertCount(0, $this->booking->fresh()->statusUpdates);
+    }
+
+    public function test_a_job_started_a_moment_earlier_cannot_be_cancelled(): void
+    {
+        $this->booking->advanceTo(BookingStatus::OnTheWay);
+        $this->booking->advanceTo(BookingStatus::Arrived);
+        $customersCopy = Booking::findOrFail($this->booking->id);
+        $this->booking->advanceTo(BookingStatus::InProgress);
+
+        try {
+            $customersCopy->cancel(UserRole::Customer);
+            $this->fail('A started job must not be cancelled.');
+        } catch (LogicException) {
+            $this->assertSame(BookingStatus::InProgress, $this->booking->fresh()->status);
+        }
     }
 }
