@@ -59,7 +59,7 @@ Every feature below is one coherent workflow with business rules that can be tes
 ## B. Communication
 
 ### F11. Real-Time Notification Center *(was the notification part of #9)*
-- **Workflow:** Events (quote received, booking confirmed, status change, new message, payment, verification result) create notifications. They're stored in a notification center with an unread count and mark-as-read, pushed live (Laravel Reverb), and emailed for key events.
+- **Workflow:** Events (quote received, booking confirmed, status change, new message, payment, verification result) create notifications. They're stored in a notification center with an unread count and mark-as-read, shown live on open pages (checked every 10 seconds, so no WebSocket server is needed), and emailed for key events.
 - **Rules:** Per-user preferences for each channel (in-app / email). Notifications are only sent to the people involved in that booking or request.
 
 ### F12. In-App Messaging *(was #10)*

@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ThikThak Feature Workflows</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 16mm 18mm;
+    @bottom-center {
+      content: "ThikThak feature workflows  \00B7  page " counter(page) " of " counter(pages);
+      font: 8pt "Segoe UI", sans-serif;
+      color: #8a8f98;
+    }
+  }
+  :root {
+    --accent: #0f766e;
+    --accent-soft: #e7f3f1;
+    --accent-line: #c8e3de;
+    --ink: #1d2127;
+    --muted: #5b616b;
+    --line: #e2e5e9;
+    --soft: #f5f6f8;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 10pt;
+    line-height: 1.45;
+    color: var(--ink);
+    background: #fff;
+  }
+  header.cover { border-bottom: 3px solid var(--accent); padding-bottom: 12px; margin-bottom: 16px; }
+  .eyebrow { font-size: 8.5pt; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 4px; }
+  h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 6px; font-weight: 700; }
+  .lead { font-size: 11.5pt; color: var(--muted); margin: 0 0 8px; }
+  .meta { font-size: 8.8pt; color: var(--muted); margin: 0; }
+  h2 {
+    font-size: 15pt;
+    margin: 22px 0 10px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--line);
+    break-after: avoid;
+  }
+  h2 .part { color: var(--accent); font-weight: 600; margin-right: 6px; }
+  p { margin: 0 0 7px; }
+  ul { margin: 0 0 6px; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .muted { color: var(--muted); }
+  .page-break { break-before: page; }
+
+  /* Overview */
+  .callout {
+    border-radius: 6px; padding: 9px 12px; margin: 10px 0 12px;
+    background: var(--accent-soft); border: 1px solid var(--accent-line); break-inside: avoid;
+  }
+  .callout .title { font-weight: 700; margin-bottom: 3px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.3pt; break-inside: avoid; }
+  h2 + .feature, h2 + .group-intro { break-before: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); font-weight: 600; font-size: 8.8pt; border-bottom: 1px solid #cfd4da; }
+  tr { break-inside: avoid; }
+  td.sprint { font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+  /* Big-picture lanes */
+  .lane { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px 10px; margin-bottom: 10px; break-inside: avoid; }
+  .lane-title { font-weight: 700; font-size: 10.5pt; margin-bottom: 6px; }
+  .lane-title span { font-weight: 400; color: var(--muted); font-size: 9pt; }
+  .path { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 4px; }
+  .node {
+    display: inline-flex; align-items: baseline; gap: 4px;
+    border: 1px solid var(--accent-line); background: var(--accent-soft);
+    border-radius: 6px; padding: 2px 7px; font-size: 9pt;
+  }
+  .node b { color: var(--accent); }
+  .arrow { color: #9aa1aa; font-size: 9pt; }
+  .lane-note { font-size: 8.8pt; color: var(--muted); margin-top: 6px; }
+
+  /* Feature cards */
+  .group-intro { color: var(--muted); margin: -4px 0 10px; }
+  .feature {
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 13px 8px; margin: 0 0 11px; break-inside: avoid;
+  }
+  .feature-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .fid { background: var(--accent); color: #fff; font-weight: 700; border-radius: 5px; padding: 1px 7px; font-size: 9.5pt; flex: none; }
+  .fname { font-size: 12.2pt; font-weight: 700; }
+  .was { margin-left: auto; font-size: 8.3pt; color: var(--muted); white-space: nowrap; }
+  .sub { font-size: 7.8pt; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; margin: 6px 0 3px; }
+  ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 4px; }
+  ol.steps li { counter-increment: step; position: relative; padding-left: 26px; margin-bottom: 4px; }
+  ol.steps li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 1px;
+    width: 17px; height: 17px; border-radius: 50%;
+    background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--accent);
+    font-size: 8.3pt; font-weight: 700; line-height: 15px; text-align: center;
+  }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 1px 0 4px; }
+  .chip { border: 1px solid var(--accent-line); background: var(--accent-soft); color: #0b5c55; border-radius: 999px; padding: 0 9px; font-size: 8.8pt; font-weight: 600; }
+  .chip.end { background: var(--soft); color: var(--ink); border-color: #d5d9de; }
+  .or { font-size: 8.5pt; color: var(--muted); }
+  ul.rules { margin-bottom: 2px; }
+  ul.rules li { font-size: 9.5pt; }
+  .links { font-size: 8.5pt; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 5px; }
+  .links b { color: var(--accent); }
+
+  footer.end { margin-top: 16px; font-size: 9pt; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <p class="eyebrow">CSE 470 &middot; ThikThak team</p>
+  <h1>ThikThak Feature Workflows</h1>
+  <p class="lead">What each of the 20 planned features does, step by step, and the rules each one has to follow.</p>
+  <p class="meta">Based on the revised feature list (v2) &middot; Draft for team review and faculty approval &middot; 28 November 2026</p>
+</header>
+
+<div class="callout">
+  <div class="title">How to read this</div>
+  Every feature has a <b>workflow</b> (the steps people go through), its <b>status flow</b> where it has one, and its <b>rules</b> (what the system must enforce, and what the tests check).
+  Login, registration and the other account basics are <b>add-ons</b>: they're built, but the rule book (&sect;3) doesn't count them as features.
+</div>
+
+<h2>The big picture</h2>
+<p>How the 20 workflows fit together for each kind of user.</p>
+
+<div class="lane">
+  <div class="lane-title">Customer <span>&middot; from finding a service to reviewing the job</span></div>
+  <div class="path">
+    <span class="node"><b>F1</b> Browse and search services</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F2</b> Find providers nearby</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F3</b> Compare providers</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F4</b> Post a request</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F5</b> Accept a quote</span><span class="or">or</span>
+    <span class="node"><b>F6</b> Instant booking</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F7</b> Book a slot</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F15</b> Track the job</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F8</b> Pay</span><span class="arrow">+</span>
+    <span class="node"><b>F9</b> Promo code</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F10</b> Review</span>
+  </div>
+  <div class="lane-note">Along the way: <b>F11</b> notifications and <b>F12</b> messaging. If something goes wrong: <b>F19</b> dispute.</div>
+</div>
+
+<div class="lane">
+  <div class="lane-title">Service provider <span>&middot; from setting up to getting paid</span></div>
+  <div class="path">
+    <span class="node"><b>F13</b> Build a profile</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F17</b> Get verified</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F14</b> Set availability</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F5</b> Quote on jobs</span><span class="or">or</span>
+    <span class="node"><b>F6</b> Accept instant jobs</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F15</b> Do the job</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>F16</b> Earnings and payouts</span>
+  </div>
+  <div class="lane-note">Behind the scenes, <b>F18</b> smart matching ranks providers for <b>F5</b> suggestions and <b>F6</b> dispatch.</div>
+</div>
+
+<div class="lane">
+  <div class="lane-title">Admin <span>&middot; running and protecting the platform</span></div>
+  <div class="path">
+    <span class="node"><b>F1</b> Manage the catalog</span><span class="arrow">&middot;</span>
+    <span class="node"><b>F17</b> Verify providers</span><span class="arrow">&middot;</span>
+    <span class="node"><b>F9</b> Create promo codes</span><span class="arrow">&middot;</span>
+    <span class="node"><b>F16</b> Approve payouts</span><span class="arrow">&middot;</span>
+    <span class="node"><b>F19</b> Resolve disputes</span><span class="arrow">&middot;</span>
+    <span class="node"><b>F20</b> Analytics and moderation</span>
+  </div>
+  <div class="lane-note">The admin can also change <b>F18</b>'s matching weights.</div>
+</div>
+
+<h2 class="page-break">Sprint roadmap</h2>
+<p>Five features per one-week sprint, in the order they depend on each other.</p>
+<table>
+  <thead><tr><th style="width:12%">Sprint</th><th style="width:52%">Features</th><th>Why this order</th></tr></thead>
+  <tbody>
+    <tr><td class="sprint">1</td><td>Add-ons (account basics) &middot; F1 Catalog &middot; F4 Request Posting &middot; F13 Profile &middot; F14 Availability &middot; F17 Verification</td><td>The base data: users, catalog, providers, requests</td></tr>
+    <tr><td class="sprint">2</td><td>F2 Location Discovery &middot; F3 Comparison &middot; F5 Quotation &middot; F7 Scheduling &middot; F12 Messaging</td><td>Needs providers, requests and availability from Sprint 1</td></tr>
+    <tr><td class="sprint">3</td><td>F6 Instant Booking &middot; F8 Payments &middot; F11 Notifications &middot; F15 Status Tracking &middot; F18 Smart Matching</td><td>Needs bookings from Sprint 2</td></tr>
+    <tr><td class="sprint">4</td><td>F9 Promo Codes &middot; F10 Reviews &middot; F16 Earnings &middot; F19 Disputes &middot; F20 Analytics</td><td>Needs completed, paid jobs</td></tr>
+  </tbody>
+</table>
+<p class="muted">F3 Comparison shows ratings once F10 is built in Sprint 4. Until then, its rating row reads "No ratings yet".</p>
+
+<!-- ============================================================ A -->
+<h2><span class="part">A</span>Customer: discovery and booking</h2>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F1</span><span class="fname">Service Catalog &amp; Search</span><span class="was">was #2</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The admin manages a two-level catalog: categories, and the services inside each one.</li>
+    <li>Each service has an indicative price range in BDT.</li>
+    <li>Customers browse the catalog.</li>
+    <li>Customers search by keyword, filter by category and price, sort the results and move through pages.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>A category that has services can't be deleted. Deactivate it instead.</li>
+    <li>Inactive categories and services are hidden from customers.</li>
+    <li>Minimum price &le; maximum price.</li>
+  </ul>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F2</span><span class="fname">Location-Based Provider Discovery</span><span class="was">was #3</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The customer sets a location, with a map pin or by choosing an area.</li>
+    <li>The system lists providers whose service radius covers that location.</li>
+    <li>Results are sorted by distance, calculated with the Haversine formula.</li>
+    <li>The customer can filter by category and switch to a map view (Leaflet + OpenStreetMap).</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>Only verified, active providers appear.</li>
+    <li>Distance is calculated, never typed in.</li>
+  </ul>
+  <div class="links">Linked: verification comes from <b>F17</b>.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F3</span><span class="fname">Provider Comparison</span><span class="was">was #7</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The customer picks 2&ndash;4 providers, from discovery or from the quotes they've received.</li>
+    <li>The providers are shown side by side: price or quote total, rating, completed jobs, experience, response time, next free slot and verification status.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>At most 4 providers at a time.</li>
+    <li>The best value in each row is highlighted.</li>
+    <li>Every figure is calculated from real booking data.</li>
+  </ul>
+  <div class="links">Linked: providers come from <b>F2</b> or <b>F5</b>; ratings come from <b>F10</b>.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F4</span><span class="fname">Service Request Posting &amp; Lifecycle</span><span class="was">was #4</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The customer posts a job: the service, a description, up to 5 photos, a budget range, a deadline and a location.</li>
+    <li>The request then moves through its statuses as providers quote and the job goes ahead.</li>
+  </ol>
+  <div class="sub">Status flow</div>
+  <div class="flow">
+    <span class="chip">Open</span><span class="arrow">&rarr;</span>
+    <span class="chip">Quoted</span><span class="arrow">&rarr;</span>
+    <span class="chip">Assigned</span><span class="arrow">&rarr;</span>
+    <span class="chip end">Completed</span><span class="or">/</span>
+    <span class="chip end">Cancelled</span><span class="or">/</span>
+    <span class="chip end">Expired</span>
+  </div>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>A request can't be edited once the first quote arrives.</li>
+    <li>It expires automatically after its deadline (Laravel scheduler).</li>
+    <li>Budget minimum &le; budget maximum.</li>
+  </ul>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F5</span><span class="fname">Quotation &amp; Bidding</span><span class="was">merges #6, #14, #15</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>Providers see a job board of open requests that match their services and area.</li>
+    <li>A provider submits an itemized quote: labour, materials, other charges, duration and a validity date.</li>
+    <li>Providers can revise or withdraw their quotes.</li>
+    <li>The customer reviews the quotes and accepts one.</li>
+    <li>Accepting creates the booking and automatically rejects the other quotes.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>One active quote per provider per request.</li>
+    <li>An expired quote can't be accepted.</li>
+    <li>Only verified providers can quote.</li>
+  </ul>
+  <div class="links">Linked: requests come from <b>F4</b>; <b>F18</b> suggests providers; verification comes from <b>F17</b>.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F6</span><span class="fname">Instant Service Booking</span><span class="was">was #5</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>For an urgent request, the system sends it to the top-matched nearby providers who are online.</li>
+    <li>The first provider to accept gets the job.</li>
+    <li>If nobody accepts within X minutes, the next batch is tried or the search radius widens.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>Only one provider can win the job: a database transaction with a row lock prevents double acceptance.</li>
+    <li>The customer can cancel before anyone accepts.</li>
+  </ul>
+  <div class="links">Linked: <b>F18</b> picks the providers; online status comes from <b>F14</b>.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F7</span><span class="fname">Appointment Scheduling, Rescheduling &amp; Cancellation</span><span class="was">was #8, plus part of #12</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The customer picks a date and a slot from the provider's generated free slots.</li>
+    <li>The customer can reschedule or cancel.</li>
+    <li>The customer sees upcoming and past bookings, with a "book again" option.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>No double booking.</li>
+    <li>Cancelling is free up to 24 hours before; later cancellations are flagged.</li>
+    <li>Provider cancellations lower the provider's reliability score.</li>
+  </ul>
+  <div class="links">Linked: free slots come from <b>F14</b>; the reliability score feeds <b>F18</b>.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F8</span><span class="fname">Online Payments &amp; Digital Receipts</span><span class="was">was #11</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>After the job, the customer pays through a sandbox gateway (SSLCommerz or bKash sandbox), or chooses cash.</li>
+    <li>For cash, the provider confirms the payment.</li>
+    <li>A PDF receipt is generated and the payment history is kept.</li>
+  </ol>
+  <div class="sub">Status flow</div>
+  <div class="flow">
+    <span class="chip">Pending</span><span class="arrow">&rarr;</span>
+    <span class="chip">Paid</span><span class="arrow">&rarr;</span>
+    <span class="chip end">Refunded</span>
+  </div>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>The platform commission is recorded on every payment.</li>
+    <li>A cash payment needs the provider's confirmation.</li>
+  </ul>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F9</span><span class="fname">Promo Codes &amp; Discounts</span><span class="was">new</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The admin creates codes: a percentage or fixed amount, minimum spend, maximum discount, validity dates, category limits, and total and per-user usage limits.</li>
+    <li>The customer applies a code at checkout.</li>
+    <li>The discount shows on the receipt.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>Every limit is checked, and a rejected code gets a clear reason.</li>
+    <li>Usage is tracked per user.</li>
+    <li>The discount never exceeds the order total.</li>
+  </ul>
+  <div class="links">Linked: the receipt comes from <b>F8</b>.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F10</span><span class="fname">Ratings &amp; Reviews</span><span class="was">was #12</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>After a completed, paid booking, the customer rates quality, punctuality and value.</li>
+    <li>The customer can add a comment and photos.</li>
+    <li>The provider can reply once.</li>
+    <li>The provider's average rating and its breakdown are recalculated.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>One review per booking, and only after completion.</li>
+    <li>Reported reviews go to admin moderation.</li>
+  </ul>
+  <div class="links">Linked: reported reviews go to <b>F20</b>; ratings show in <b>F3</b> and <b>F13</b>.</div>
+</div>
+
+<!-- ============================================================ B -->
+<h2><span class="part">B</span>Communication</h2>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F11</span><span class="fname">Real-Time Notification Center</span><span class="was">notification part of #9</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>Events create notifications: quote received, booking confirmed, status change, new message, payment and verification result.</li>
+    <li>Notifications are stored in a notification center with an unread count and mark-as-read.</li>
+    <li>They're pushed live (Laravel Reverb) and also emailed for key events.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>Each user sets preferences for each channel (in-app / email).</li>
+    <li>Notifications only go to the people involved in that booking or request.</li>
+  </ul>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F12</span><span class="fname">In-App Messaging</span><span class="was">was #10</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>There's one conversation per request or booking, between the customer and the provider.</li>
+    <li>Messages arrive in real time, with unread counts and image attachments.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>Phone numbers and emails are masked until a booking is confirmed, which keeps deals on the platform.</li>
+    <li>The chat becomes read-only after the job closes.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ C -->
+<h2><span class="part">C</span>Service provider</h2>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F13</span><span class="fname">Professional Profile &amp; Portfolio</span><span class="was">was #13</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The provider chooses services from the catalog and sets their own prices.</li>
+    <li>The provider adds experience, service areas and radius, certifications and a portfolio gallery.</li>
+    <li>A public profile page shows jobs completed, rating and member-since date.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>A profile-completeness percentage is shown.</li>
+    <li>A provider can't go online for jobs below a minimum completeness.</li>
+  </ul>
+  <div class="links">Linked: services come from <b>F1</b>; going online is in <b>F14</b>.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F14</span><span class="fname">Availability &amp; Schedule Management</span><span class="was">was #16</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The provider sets weekly working hours and days off.</li>
+    <li>The provider toggles online or offline for instant jobs.</li>
+    <li>The provider sees booked appointments on a calendar.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>The system generates bookable slots and leaves out the ones already booked.</li>
+    <li>The provider is automatically marked busy during an active job.</li>
+  </ul>
+  <div class="links">Linked: <b>F7</b> books these slots; <b>F6</b> uses online status.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F15</span><span class="fname">Job Status Tracking</span><span class="was">was #17, plus part of #9</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The job moves through each stage of its status flow.</li>
+    <li>The customer sees a timeline with a timestamp for each stage.</li>
+  </ol>
+  <div class="sub">Status flow</div>
+  <div class="flow">
+    <span class="chip">Accepted</span><span class="arrow">&rarr;</span>
+    <span class="chip">On the Way</span><span class="arrow">&rarr;</span>
+    <span class="chip">Arrived</span><span class="arrow">&rarr;</span>
+    <span class="chip">In Progress</span><span class="arrow">&rarr;</span>
+    <span class="chip end">Completed</span><span class="or">or</span>
+    <span class="chip end">Cancelled</span>
+  </div>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>Only valid forward moves are allowed.</li>
+    <li>Moving to In Progress needs a 4-digit start code from the customer, which proves the provider is on site.</li>
+    <li>The customer confirms completion, or it confirms automatically after 24 hours.</li>
+  </ul>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F16</span><span class="fname">Earnings &amp; Payout Management</span><span class="was">new</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>Each job records the provider's earnings: the amount minus commission.</li>
+    <li>Earnings are split into a pending balance and an available balance.</li>
+    <li>The provider requests a payout to a bKash number.</li>
+    <li>The admin approves or rejects the payout.</li>
+    <li>The provider sees earnings history and a monthly chart.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>A minimum payout amount applies.</li>
+    <li>Earnings stay pending during a hold period.</li>
+    <li>Disputed jobs are frozen until the dispute is resolved.</li>
+  </ul>
+  <div class="links">Linked: commission comes from <b>F8</b>; disputes come from <b>F19</b>.</div>
+</div>
+
+<!-- ============================================================ D -->
+<h2><span class="part">D</span>Administration and trust</h2>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F17</span><span class="fname">Provider Verification (KYC)</span><span class="was">was #18</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The provider uploads the front and back of their NID, plus certificates.</li>
+    <li>The admin reviews them, then approves, or rejects with a reason.</li>
+    <li>A rejected provider can resubmit.</li>
+    <li>Approved providers get a verified badge.</li>
+  </ol>
+  <div class="sub">Status flow</div>
+  <div class="flow">
+    <span class="chip">Pending</span><span class="arrow">&rarr;</span>
+    <span class="chip end">Approved</span><span class="or">/</span>
+    <span class="chip end">Rejected</span>
+  </div>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>Unverified providers can't quote, be dispatched, or appear in discovery.</li>
+  </ul>
+  <div class="links">Linked: blocks unverified providers from <b>F5</b>, <b>F6</b> and <b>F2</b>.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F18</span><span class="fname">Smart Matching &amp; Dispatch Engine</span><span class="was">was #19</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>For a request, the system ranks eligible providers with a weighted score: distance, rating, acceptance rate, response time, reliability and current workload.</li>
+    <li>Instant booking uses the ranking for dispatch, and quotation uses it to suggest providers.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>Only verified, online providers in the right category and radius are eligible.</li>
+    <li>The admin can change the weights.</li>
+    <li>The score breakdown can be inspected, so it's easy to explain in the viva.</li>
+  </ul>
+  <div class="links">Linked: used by <b>F6</b> and <b>F5</b>; reliability comes from <b>F7</b>.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F19</span><span class="fname">Dispute &amp; Complaint Resolution</span><span class="was">dispute part of #20</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The customer or the provider raises a complaint against a booking within 7 days, with evidence.</li>
+    <li>The admin reviews the ticket.</li>
+    <li>The admin decides: a full or partial refund, a warning, or a suspension.</li>
+  </ol>
+  <div class="sub">Status flow</div>
+  <div class="flow">
+    <span class="chip">Open</span><span class="arrow">&rarr;</span>
+    <span class="chip">Under Review</span><span class="arrow">&rarr;</span>
+    <span class="chip end">Resolved</span><span class="or">/</span>
+    <span class="chip end">Rejected</span>
+  </div>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>One open dispute per booking.</li>
+    <li>The payout is frozen while a dispute is open.</li>
+    <li>Both parties are notified at each step.</li>
+  </ul>
+  <div class="links">Linked: freezes payouts in <b>F16</b>.</div>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">F20</span><span class="fname">Admin Analytics &amp; User Moderation</span><span class="was">dashboard part of #20</span></div>
+  <div class="sub">Workflow</div>
+  <ol class="steps">
+    <li>The admin opens a KPI dashboard with a date-range filter and charts: bookings, transaction volume, commission revenue, active providers, top categories and cancellation rate.</li>
+    <li>The admin moderates users: suspend or ban, with a reason.</li>
+    <li>The admin moderates reported reviews.</li>
+  </ol>
+  <div class="sub">Rules</div>
+  <ul class="rules">
+    <li>Suspended users can't log in or receive jobs.</li>
+    <li>Every moderation action is logged with the admin's name and a timestamp.</li>
+  </ul>
+  <div class="links">Linked: reported reviews come from <b>F10</b>.</div>
+</div>
+
+<!-- ============================================================ Add-ons and backups -->
+<h2>Add-ons: built, but not counted as features</h2>
+<p>Under rule book &sect;3 these are supporting functionality, documented in the SRS. Every feature depends on them, so they're built first, in Sprint 1.</p>
+<ul>
+  <li>Customer and provider registration</li>
+  <li>Login and logout, "remember me" and a login rate limit</li>
+  <li>Email verification</li>
+  <li>Forgot and reset password</li>
+  <li>Role-based access control: customer, provider and admin</li>
+  <li>Account settings: edit basic info, change password, deactivate account</li>
+  <li>Seeded admin account</li>
+  <li>Shared responsive layout and navigation</li>
+</ul>
+
+<section style="break-inside: avoid;">
+<h2>Backup features</h2>
+<p>Ready to swap in if the faculty rejects any of the 20.</p>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">B1</span><span class="fname">Service Warranty &amp; Rework Claims</span></div>
+  <ol class="steps">
+    <li>Within 7 days of completion, the customer can request free rework.</li>
+    <li>The provider must accept the claim or escalate it to a dispute.</li>
+  </ol>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">B2</span><span class="fname">Recurring Bookings</span></div>
+  <ol class="steps">
+    <li>The customer sets up a weekly or monthly schedule, for example for cleaning or tutoring.</li>
+    <li>Each occurrence is created automatically.</li>
+    <li>The customer can skip or pause occurrences.</li>
+  </ol>
+</div>
+
+<div class="feature">
+  <div class="feature-head"><span class="fid">B3</span><span class="fname">Favourite Providers &amp; Quick Rebooking</span></div>
+  <ol class="steps">
+    <li>The customer keeps a saved list of providers.</li>
+    <li>One tap rebooks a provider, after checking they're available.</li>
+  </ol>
+</div>
+</section>
+
+<footer class="end">ThikThak &middot; CSE 470 Software Engineering &middot; Feature list v2, draft pending faculty approval</footer>
+
+</body>
+</html>
