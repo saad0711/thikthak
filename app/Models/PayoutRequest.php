@@ -2,108 +2,140 @@
 
 namespace App\Models;
 
+use App\Enums\PayoutStatus;
+use App\Exceptions\PayoutNotAllowed;
+use App\Services\NotificationDispatcher;
+use App\Support\Money;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
+/**
+ * F16: a provider's request to withdraw earnings to a bKash number.
+ *
+ * The amount leaves the available balance as soon as the request is sent, and
+ * comes back if it is rejected. The admin sends the money in bKash, then marks
+ * the request as paid.
+ */
 class PayoutRequest extends Model
 {
-    public const STATUS_DRAFT = 'draft';
-    public const STATUS_PENDING = 'pending';
-    public const STATUS_APPROVED = 'approved';
-    public const STATUS_REJECTED = 'rejected';
-    public const STATUS_PAID = 'paid';
+    protected $fillable = ['amount', 'bkash_number'];
 
-    protected $fillable = [
-        'provider_profile_id', 'amount', 'bkash_number', 'status',
-        'requested_at', 'processed_at', 'rejection_reason',
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'draft',
     ];
 
-    protected $casts = [
-        'amount' => 'decimal:2',
-        'requested_at' => 'datetime',
-        'processed_at' => 'datetime',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'decimal:2',
+            'status' => PayoutStatus::class,
+            'requested_at' => 'datetime',
+            'processed_at' => 'datetime',
+        ];
+    }
 
+    /** @return BelongsTo<ProviderProfile, $this> */
     public function providerProfile(): BelongsTo
     {
         return $this->belongsTo(ProviderProfile::class);
     }
 
-    // Class-diagram operation: submit(). Used immediately after the draft is created.
+    public function amountLabel(): string
+    {
+        return Money::bdt($this->amount);
+    }
+
+    /**
+     * Class diagram: submit(). Draft → Pending.
+     */
     public function submit(): void
     {
-        if ($this->status !== self::STATUS_DRAFT) {
-            throw new RuntimeException('Only a draft payout request can be submitted.');
+        if ($this->status !== PayoutStatus::Draft) {
+            throw PayoutNotAllowed::alreadyHandled();
         }
 
-        $this->forceFill([
-            'status' => self::STATUS_PENDING,
-            'requested_at' => now(),
-        ])->save();
+        $this->status = PayoutStatus::Pending;
+        $this->requested_at = now();
+        $this->save();
     }
 
-    // Class-diagram operation: approve(). Only an administrator should call this.
+    /**
+     * Class diagram: approve(). Business rule: the balance must still cover it,
+     * in case a payment was refunded or disputed after the request.
+     */
     public function approve(): void
     {
-        DB::transaction(function () {
-            $request = static::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
-            if ($request->status !== self::STATUS_PENDING) {
-                throw new RuntimeException('Only a pending payout request can be approved.');
+        $this->process([PayoutStatus::Pending], PayoutStatus::Approved, function (self $payout) {
+            if ($payout->providerProfile->availableBalance() < 0) {
+                throw PayoutNotAllowed::notCovered();
             }
-
-            $request->forceFill([
-                'status' => self::STATUS_APPROVED,
-                'processed_at' => now(),
-            ])->save();
         });
 
-        $this->refresh();
+        $this->tellProvider('approved', "Your {$this->amountLabel()} payout is approved. It will be sent to bKash {$this->bkash_number}.");
     }
 
-    // Class-diagram operation: reject(reason). Reserved balance is returned exactly once.
+    /**
+     * Class diagram: reject(reason). The amount returns to the available balance.
+     */
     public function reject(string $reason): void
     {
-        DB::transaction(function () use ($reason) {
-            $request = static::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
-            if (! in_array($request->status, [self::STATUS_PENDING, self::STATUS_APPROVED], true)) {
-                throw new RuntimeException('This payout request can no longer be rejected.');
+        $this->process([PayoutStatus::Pending, PayoutStatus::Approved], PayoutStatus::Rejected, function (self $payout) use ($reason) {
+            $payout->rejection_reason = $reason;
+        });
+
+        $this->tellProvider('rejected', "Your {$this->amountLabel()} payout was rejected: {$reason} The money is back in your balance.");
+    }
+
+    /**
+     * Class diagram: markPaid(). The admin has sent the money in bKash.
+     */
+    public function markPaid(): void
+    {
+        $this->process([PayoutStatus::Approved], PayoutStatus::Paid);
+
+        $this->tellProvider('paid', "Your {$this->amountLabel()} payout was sent to bKash {$this->bkash_number}.");
+    }
+
+    /**
+     * Move to the next status with the provider and the request locked, so two
+     * admins can't handle the same request twice.
+     *
+     * @param  array<int, PayoutStatus>  $from
+     */
+    private function process(array $from, PayoutStatus $to, ?Closure $check = null): void
+    {
+        DB::transaction(function () use ($from, $to, $check) {
+            ProviderProfile::query()->whereKey($this->provider_profile_id)->lockForUpdate()->firstOrFail();
+            $payout = self::query()->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! in_array($payout->status, $from, true)) {
+                throw PayoutNotAllowed::alreadyHandled();
             }
 
-            $profile = ProviderProfile::query()
-                ->whereKey($request->provider_profile_id)
-                ->lockForUpdate()
-                ->firstOrFail();
+            if ($check !== null) {
+                $check($payout);
+            }
 
-            $profile->available_balance = round((float) $profile->available_balance + (float) $request->amount, 2);
-            $profile->save();
-
-            $request->forceFill([
-                'status' => self::STATUS_REJECTED,
-                'rejection_reason' => $reason,
-                'processed_at' => now(),
-            ])->save();
+            $payout->status = $to;
+            $payout->processed_at = now();
+            $payout->save();
         });
 
         $this->refresh();
     }
 
-    // Class-diagram operation: markPaid(). This records an external bKash payment as completed.
-    public function markPaid(): void
+    private function tellProvider(string $event, string $body): void
     {
-        DB::transaction(function () {
-            $request = static::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
-            if ($request->status !== self::STATUS_APPROVED) {
-                throw new RuntimeException('Only an approved payout request can be marked as paid.');
-            }
-
-            $request->forceFill([
-                'status' => self::STATUS_PAID,
-                'processed_at' => now(),
-            ])->save();
-        });
-
-        $this->refresh();
+        app(NotificationDispatcher::class)->send(
+            $this->providerProfile->user,
+            'payout.'.$event,
+            $body,
+            route('provider.earnings.index', absolute: false),
+        );
     }
 }

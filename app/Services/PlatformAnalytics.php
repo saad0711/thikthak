@@ -14,7 +14,8 @@ use Illuminate\Support\Collection;
  * F20 Admin Analytics: the platform's KPIs for a date range.
  *
  * - Bookings: bookings created in the range, and the share that was cancelled.
- * - Transaction volume and commission revenue: payments settled (Paid) in the range.
+ * - Transaction volume and commission revenue: payments settled (Paid) in the range,
+ *   less any part refunded.
  * - Active providers: providers who got at least one booking in the range.
  * - Top categories: the categories with the most (not cancelled) bookings.
  *
@@ -43,6 +44,7 @@ class PlatformAnalytics
         $payments = Payment::query()
             ->where('status', PaymentStatus::Paid->value)
             ->whereBetween('settled_at', [$start, $end])
+            ->with('refunds')
             ->get();
 
         $cancelled = $bookings->where('status', BookingStatus::Cancelled)->count();
@@ -52,8 +54,8 @@ class PlatformAnalytics
             'bookings' => $bookings->count(),
             'cancelled' => $cancelled,
             'cancellation_rate' => $bookings->isEmpty() ? 0.0 : round(100 * $cancelled / $bookings->count(), 1),
-            'volume' => round((float) $payments->sum('amount'), 2),
-            'commission' => round((float) $payments->sum('commission'), 2),
+            'volume' => round((float) $payments->sum(fn (Payment $payment) => $payment->refundableAmount()), 2),
+            'commission' => round((float) $payments->sum(fn (Payment $payment) => $payment->netCommission()), 2),
             'payments' => $payments->count(),
             'active_providers' => $bookings->pluck('provider_profile_id')->unique()->count(),
             'top_categories' => $kept
@@ -77,7 +79,7 @@ class PlatformAnalytics
     {
         $bookingsByDay = $bookings->countBy(fn (Booking $booking) => $booking->created_at->toDateString());
         $volumeByDay = $payments->groupBy(fn (Payment $payment) => $payment->settled_at->toDateString())
-            ->map(fn (Collection $group) => round((float) $group->sum('amount'), 2));
+            ->map(fn (Collection $group) => round((float) $group->sum(fn (Payment $payment) => $payment->refundableAmount()), 2));
 
         return collect(CarbonPeriod::create($start, '1 day', $end->startOfDay()))
             ->map(fn ($day) => CarbonImmutable::instance($day))

@@ -51,12 +51,12 @@ The 20 features below follow our revised feature list, which is still waiting fo
 | F8 | Online Payments & Digital Receipts | 3 | Saad | Done (in review) |
 | F9 | Promo Codes & Discounts | 4 | Raisa | Done (in review) |
 | F10 | Ratings & Reviews | 4 | Raisa | Done (in review) |
-| F11 | Real-Time Notification Center | 3 | | Planned |
+| F11 | Real-Time Notification Center | 3 | Farhaan | Done (in review) |
 | F12 | In-App Messaging | 2 | Farhaan | Done (in review) |
 | F13 | Professional Profile & Portfolio | 1 | Farhaan | Done (in review) |
 | F14 | Availability & Schedule Management | 1 | Rubaiyat | Done (in review) |
 | F15 | Job Status Tracking | 3 | Raisa | Done (in review) |
-| F16 | Earnings & Payout Management | 4 | | Planned |
+| F16 | Earnings & Payout Management | 4 | Farhaan | Done (in review) |
 | F17 | Provider Verification (KYC) | 1 | Raisa | Done (in review) |
 | F18 | Smart Matching & Dispatch Engine | 3 | Rubaiyat | Done (in review) |
 | F19 | Dispute & Complaint Resolution | 4 | Rubaiyat | Done (in review) |
@@ -109,7 +109,19 @@ The full step-by-step guide for Windows, including installing every tool, is [`d
 
 **Emails while developing:** nothing is really sent. Verification and password-reset emails are written to `storage/logs/laravel.log`, so copy the link from the newest message there.
 
-**Expiring old requests (F4):** requests whose deadline has passed are expired by `php artisan requests:expire`, which the scheduler runs every hour. Locally, keep `php artisan schedule:work` running, or run the command by hand.
+**Scheduled jobs:** keep `php artisan schedule:work` running in a third terminal, or run the commands by hand:
+
+| Command | What it does | How often |
+|---|---|---|
+| `requests:expire` | F4: closes requests whose deadline has passed | Every hour |
+| `instant:advance` | F6: moves waiting urgent jobs on to the next providers | Every minute |
+| `bookings:auto-confirm` | F15: confirms finished jobs the customer hasn't confirmed within 24 hours | Every hour |
+
+**Live notifications (F11):** an open page asks the server for new notifications every 10 seconds, so no extra server is needed. The list of events that are also emailed is in `config/thikthak.php`.
+
+**Earnings (F16):** balances are worked out from payments, refunds, disputes and payouts, never stored. The hold period (7 days) and the smallest payout (৳500) are in `config/thikthak.php`.
+
+**After pulling new code:** run `composer install`, `npm install`, `php artisan migrate`, and `npm run build` if you don't use `npm run dev`.
 
 **Run the tests:**
 ```bash
@@ -132,7 +144,7 @@ Tests use an in-memory SQLite database (set in `phpunit.xml`), so they never tou
 | Database tables | `database/migrations`, with test data in `database/seeders` |
 | Fixed lists (statuses, roles) | `app/Enums` |
 | Scheduled jobs | `app/Console/Commands` |
-| App settings (areas, photo limits) | `config/thikthak.php` |
+| App settings (areas, payments, payouts, notifications) | `config/thikthak.php` |
 | Tests | `tests/Feature` and `tests/Unit` |
 
 Controllers stay short, validation lives in Form Requests, and business rules live in Models. Blade views only display data.
@@ -159,7 +171,6 @@ Controllers stay short, validation lives in Form Requests, and business rules li
 | [`docs/sprint-1-plan.md`](docs/sprint-1-plan.md) | Sprint 1 goals, specs, test cases and data model (supporting work, F1, F4) |
 | [`docs/team/Sprint1/`](docs/team/Sprint1/) | Sprint 1 specs for F13, F14 and F17 |
 | [`docs/ThikThak_Setup_Guide.pdf`](docs/ThikThak_Setup_Guide.pdf) | Step-by-step setup guide for Windows |
-| [`docs/ai-use-log.md`](docs/ai-use-log.md) | Saad's AI-use log (each member keeps their own in `docs/ai-use/`) |
 
 ---
 
@@ -179,4 +190,4 @@ The course (rule book §8) allows AI for learning, explanations, debugging, revi
 | `tailwindcss`, `@tailwindcss/vite`, `vite`, `laravel-vite-plugin` | Building CSS and JavaScript |
 | `concurrently` | Comes with Laravel; runs several dev processes in one terminal |
 
-New packages will be added to this table as features need them (for example Leaflet with OpenStreetMap for maps, and a payment gateway's sandbox).
+The service-area map uses Leaflet with OpenStreetMap, loaded from a CDN. Payments use our own test gateway, or SSLCommerz's free sandbox.

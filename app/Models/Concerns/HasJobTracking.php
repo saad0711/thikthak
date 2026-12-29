@@ -4,6 +4,8 @@ namespace App\Models\Concerns;
 
 use App\Enums\BookingStatus;
 use App\Models\JobStatusUpdate;
+use App\Services\NotificationDispatcher;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +64,7 @@ trait HasJobTracking
     /**
      * The timeline the customer sees: when it was booked, then every step.
      *
-     * @return Collection<int, array{label: string, at: \Carbon\CarbonInterface, note: ?string}>
+     * @return Collection<int, array{label: string, at: CarbonInterface, note: ?string}>
      */
     public function timeline(): Collection
     {
@@ -151,6 +153,31 @@ trait HasJobTracking
             'note' => filled($note) ? $note : null,
             'occurred_at' => now(),
         ]);
+
+        DB::afterCommit(fn () => $this->announceStatus($status));
+    }
+
+    /**
+     * F11: tell the customer about each step.
+     */
+    private function announceStatus(BookingStatus $status): void
+    {
+        $provider = $this->providerProfile->user->name;
+        $service = $this->serviceRequest->service->name;
+
+        $body = match ($status) {
+            BookingStatus::OnTheWay => "{$provider} is on the way for your {$service} job.",
+            BookingStatus::Arrived => "{$provider} has arrived. Give them your 4-digit start code to begin.",
+            BookingStatus::InProgress => "{$provider} has started your {$service} job.",
+            BookingStatus::Completed => $this->payable() > 0
+                ? "{$provider} marked your {$service} job as done. Please confirm it and pay {$this->payableLabel()}."
+                : "{$provider} marked your {$service} job as done. Please confirm it.",
+            default => null,
+        };
+
+        if ($body !== null) {
+            app(NotificationDispatcher::class)->send($this->customer, 'job.'.$status->value, $body, route('bookings.show', $this, false));
+        }
     }
 
     /**
@@ -174,7 +201,7 @@ trait HasJobTracking
     /**
      * When the job confirms itself if the customer doesn't.
      */
-    public function autoConfirmsAt(): ?\Carbon\CarbonInterface
+    public function autoConfirmsAt(): ?CarbonInterface
     {
         return $this->completed_at?->copy()->addHours(self::AUTO_CONFIRM_HOURS);
     }

@@ -2,50 +2,37 @@
 
 namespace App\Services;
 
+use App\Exceptions\PayoutNotAllowed;
 use App\Models\PayoutRequest;
 use App\Models\ProviderProfile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class PayoutRequestService
 {
+    /**
+     * Business rules (F16): at least the minimum, and no more than the available
+     * balance. The provider is locked, so two requests sent at the same moment
+     * can't both use the same money.
+     */
     public function submit(ProviderProfile $profile, float $amount, string $bkashNumber): PayoutRequest
     {
-        if ($amount <= 0) {
-            throw ValidationException::withMessages(['amount' => 'Enter an amount greater than zero.']);
-        }
-
-        if (! preg_match('/^01[3-9][0-9]{8}$/', $bkashNumber)) {
-            throw ValidationException::withMessages(['bkash_number' => 'Enter a valid Bangladeshi bKash number.']);
-        }
-
         return DB::transaction(function () use ($profile, $amount, $bkashNumber) {
-            $lockedProfile = ProviderProfile::query()
-                ->whereKey($profile->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $available = (float) $lockedProfile->available_balance;
+            $locked = ProviderProfile::query()->whereKey($profile->getKey())->lockForUpdate()->firstOrFail();
             $amount = round($amount, 2);
 
-            if ($amount > $available) {
-                throw ValidationException::withMessages([
-                    'amount' => 'The requested amount is greater than your available balance.',
-                ]);
+            if ($amount < (float) config('thikthak.payouts.minimum')) {
+                throw PayoutNotAllowed::belowMinimum();
             }
 
-            // Reserve the money immediately so the provider cannot request it twice.
-            $lockedProfile->available_balance = round($available - $amount, 2);
-            $lockedProfile->save();
+            $available = $locked->availableBalance();
+            if ($amount > $available) {
+                throw PayoutNotAllowed::notEnough($available);
+            }
 
-            $request = $lockedProfile->payoutRequests()->create([
-                'amount' => $amount,
-                'bkash_number' => $bkashNumber,
-                'status' => PayoutRequest::STATUS_DRAFT,
-            ]);
-            $request->submit();
+            $payout = $locked->payoutRequests()->make(['amount' => $amount, 'bkash_number' => $bkashNumber]);
+            $payout->submit();
 
-            return $request->fresh();
+            return $payout;
         });
     }
 }

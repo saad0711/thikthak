@@ -146,19 +146,8 @@ class Dispute extends Model
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $isCustomer = (int) $locked->customer_id === (int) $raiser->id;
-            $isProvider = (int) $locked->providerProfile->user_id === (int) $raiser->id;
-
-            if (! $isCustomer && ! $isProvider) {
-                throw DisputeNotAllowed::notParticipant();
-            }
-
-            if (! $locked->isWithinDisputeWindow()) {
-                throw DisputeNotAllowed::outsideWindow((int) config('thikthak.disputes.window_days', 7));
-            }
-
-            if ($locked->hasOpenDispute()) {
-                throw DisputeNotAllowed::alreadyOpen();
+            if ($problem = $locked->disputeProblemFor($raiser)) {
+                throw $problem;
             }
 
             $dispute = self::create([
@@ -220,6 +209,7 @@ class Dispute extends Model
                 $other,
                 'dispute.evidence_added',
                 "{$uploader->name} uploaded new evidence on dispute #{$this->id} (booking #{$this->booking_id}).",
+                route('disputes.show', $this, false),
             );
         }
 
@@ -284,8 +274,8 @@ class Dispute extends Model
                 $finalRefundAmount = (float) $refund->amount;
             } elseif ($action === DisputeResolutionAction::PartialRefund) {
                 $payment = $locked->refundablePayment();
-                if ($refundAmount === null || $refundAmount <= 0 || $refundAmount >= (float) $payment->amount) {
-                    throw DisputeNotAllowed::invalidRefundAmount((float) $payment->amount);
+                if ($refundAmount === null || $refundAmount <= 0 || $refundAmount >= $payment->refundableAmount()) {
+                    throw DisputeNotAllowed::invalidRefundAmount($payment->refundableAmount());
                 }
                 $refund = $payment->refund($admin, "Dispute #{$locked->id}: {$cleanReason}", $refundAmount, $locked);
                 $finalRefundAmount = (float) $refund->amount;
@@ -396,7 +386,7 @@ class Dispute extends Model
         $recipients = collect([$this->customer(), $this->providerUser()])->unique('id');
 
         foreach ($recipients as $recipient) {
-            $dispatcher->send($recipient, $eventType, $body);
+            $dispatcher->send($recipient, $eventType, $body, route('disputes.show', $this, false));
         }
     }
 }

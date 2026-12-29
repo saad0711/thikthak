@@ -1,10 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Earnings')
+@section('title', 'Payments for your jobs')
 
 {{-- F8, provider side: payments for your jobs, the platform commission, and cash to confirm. --}}
 @section('content')
-    <h1 class="page-title">Earnings</h1>
+    <nav class="text-sm text-stone-500"><a href="{{ route('provider.earnings.index') }}" class="hover:text-stone-800">Earnings</a> / <span class="text-stone-800">Payments</span></nav>
+    <h1 class="page-title mt-3">Payments for your jobs</h1>
     <p class="mt-1 text-sm text-stone-600">Payments for your jobs. ThikThak keeps a {{ config('thikthak.payments.commission_percent') }}% commission on each payment.</p>
 
     <div class="mt-6 grid gap-4 sm:grid-cols-3">
@@ -45,7 +46,7 @@
                         </td>
                         <td class="px-4 py-3 text-stone-600">{{ $payment->method->label() }}</td>
                         <td class="px-4 py-3 text-right tabular-nums">{{ $payment->amountLabel() }}</td>
-                        <td class="px-4 py-3 text-right tabular-nums text-stone-600">{{ \App\Support\Money::bdt($payment->commission) }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums text-stone-600">{{ \App\Support\Money::bdt($payment->netCommission()) }}</td>
                         <td class="px-4 py-3 text-right font-medium tabular-nums">{{ \App\Support\Money::bdt($payment->providerShare()) }}</td>
                         <td class="px-4 py-3">
                             @can('confirmCash', $payment)
@@ -55,6 +56,9 @@
                                 </form>
                             @else
                                 <x-status-badge :status="$payment->status" />
+                                @if ($payment->isPartlyRefunded())
+                                    <span class="mt-1 block text-xs text-violet-700">{{ \App\Support\Money::bdt($payment->refundedAmount()) }} refunded</span>
+                                @endif
                                 @if ($payment->isPayoutFrozen())
                                     <span class="mt-1 inline-block rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-800">
                                         Payout frozen (dispute open)

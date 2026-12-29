@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -18,7 +20,9 @@ class VerificationRequest extends Model
     use HasFactory;
 
     public const PENDING = 'pending';
+
     public const APPROVED = 'approved';
+
     public const REJECTED = 'rejected';
 
     protected $fillable = [
@@ -101,6 +105,7 @@ class VerificationRequest extends Model
 
         $this->update(['status' => self::APPROVED, 'reviewed_by' => $admin->id, 'reviewed_at' => now()]);
         $this->providerProfile()->update(['verified_at' => now()]);
+        $this->announce('approved', 'Your NID is verified. You can now send quotes, get urgent jobs and appear in search.');
     }
 
     public function reject(User $admin, string $reason): void
@@ -113,5 +118,19 @@ class VerificationRequest extends Model
             'reviewed_by' => $admin->id,
             'reviewed_at' => now(),
         ]);
+        $this->announce('rejected', "Your verification was rejected: {$reason} You can upload your documents again.");
+    }
+
+    /**
+     * F11: tell the provider once the decision is saved.
+     */
+    private function announce(string $result, string $body): void
+    {
+        DB::afterCommit(fn () => app(NotificationDispatcher::class)->send(
+            $this->providerProfile->user,
+            'verification.'.$result,
+            $body,
+            route('provider.verification.show', absolute: false),
+        ));
     }
 }

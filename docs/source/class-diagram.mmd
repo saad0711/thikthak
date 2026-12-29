@@ -20,6 +20,8 @@ classDiagram
     # address: String
     # avatarPath: String
     # isActive: Boolean
+    # suspendedUntil: Date
+    # bannedAt: Date
     # emailVerifiedAt: Date
     # createdAt: Date
     + login(email: String, password: String) Boolean
@@ -46,6 +48,7 @@ classDiagram
     - radiusKm: Integer
     - isOnline: Boolean
     - slotMinutes: Integer
+    - verifiedAt: Date
     / averageRating: Float
     / completedJobs: Integer
     / acceptanceRate: Float
@@ -62,14 +65,14 @@ classDiagram
     + covers(latitude: Double, longitude: Double) Boolean
     + availableSlots(date: Date) String
     + submitQuote(request: ServiceRequest) Quotation
-    + requestPayout(amount: Double) PayoutRequest
+    + requestPayout(amount: Double, bkashNumber: String) PayoutRequest
   }
   class Administrator {
     + manageCatalog()
     + reviewVerification(request: VerificationRequest)
     + approvePayout(payout: PayoutRequest)
     + resolveDispute(dispute: Dispute)
-    + resolveReport(report: ReviewReport)
+    + moderateReview(review: Review, action: String, reason: String)
     + moderateUser(user: User, action: String, reason: String)
     + createPromoCode() PromoCode
     + setMatchingWeights()
@@ -101,7 +104,6 @@ classDiagram
   }
   class ProviderService {
     - price: Double
-    - priceUnit: String
     + updatePrice(amount: Double)
   }
   class Certification {
@@ -115,7 +117,6 @@ classDiagram
     - id: Integer
     - imagePath: String
     - caption: String
-    - sortOrder: Integer
   }
   class WorkingHour {
     - id: Integer
@@ -156,11 +157,19 @@ classDiagram
     - path: String
     - sortOrder: Integer
   }
+  class ProviderResponse {
+    - id: Integer
+    - madeAvailableAt: Date
+    - firstRespondedAt: Date
+    / responseSeconds: Integer
+    + recordFirstResponse() Boolean
+  }
   class Quotation {
     - id: Integer
     - status: String
     - durationHours: Double
     - validUntil: Date
+    - notes: String
     - submittedAt: Date
     / total: Double
     + submit()
@@ -181,6 +190,7 @@ classDiagram
     - id: Integer
     - attemptNumber: Integer
     - matchScore: Float
+    - distanceKm: Double
     - rank: Integer
     - status: String
     - sentAt: Date
@@ -188,6 +198,7 @@ classDiagram
     - respondedAt: Date
     + accept() Booking
     + decline()
+    + release()
     + expire()
   }
   class MatchingWeights {
@@ -208,20 +219,24 @@ classDiagram
     - agreedPrice: Double
     - discount: Double
     - status: String
-    - startCodeHash: String
+    - startCode: String
+    - completedAt: Date
+    - customerConfirmedAt: Date
     - cancelledAt: Date
     - cancelledBy: String
     - cancelReason: String
     - isLateCancellation: Boolean
     / payable: Double
-    + confirm()
     + canBeRescheduled() Boolean
     + canBeCancelled() Boolean
+    + isNoShow() Boolean
     + reschedule(start: Date)
-    + cancel(reason: String)
-    + start(code: String) Boolean
-    + complete()
-    + autoConfirm()
+    + cancel(by: String, reason: String)
+    + startCodeMatches(code: String) Boolean
+    + advanceTo(status: String, note: String)
+    + complete(note: String)
+    + confirmCompletion()
+    + hasOpenDispute() Boolean
     + bookAgain() ServiceRequest
   }
   class JobStatusUpdate {
@@ -235,14 +250,25 @@ classDiagram
   class Payment {
     - id: Integer
     - method: String
+    - gateway: String
     - status: String
     - amount: Double
+    - commissionRate: Double
     - commission: Double
     - transactionReference: String
-    - settledAt: Date
+    - gatewayReference: String
+    - receiptNumber: String
     - receiptPath: String
-    + initiate()
+    - settledAt: Date
+    / refundableAmount: Double
+    / providerShare: Double
+    / earningState: String
+    + initiate(booking: Booking, method: String)
+    + markPaid(gatewayReference: String)
     + confirmCash()
+    + fail()
+    + abandon()
+    + refund(reason: String, amount: Double) Refund
     + generateReceipt() String
   }
   class Refund {
@@ -255,24 +281,33 @@ classDiagram
     + process()
   }
   class PromoCode {
+    - id: Integer
     - code: String
     - discountType: String
     - discountValue: Double
-    - minSpend: Double
+    - minOrderAmount: Double
     - maxDiscount: Double
-    - validFrom: Date
-    - validUntil: Date
+    - startsAt: Date
+    - expiresAt: Date
     - totalUsageLimit: Integer
-    - perUserLimit: Integer
-    + isValid(booking: Booking) Boolean
+    - perUserUsageLimit: Integer
+    - isActive: Boolean
+    + isCurrentlyValid() Boolean
     + rejectionReason(booking: Booking) String
-    + calculateDiscount(booking: Booking) Double
+    + discountFor(booking: Booking) Double
+    + redeem(booking: Booking) PromoRedemption
+  }
+  class PromoRedemption {
+    - id: Integer
+    - discountAmount: Double
+    - createdAt: Date
   }
   class PayoutRequest {
     - id: Integer
     - amount: Double
     - bkashNumber: String
     - status: String
+    - rejectionReason: String
     - requestedAt: Date
     - processedAt: Date
     + submit()
@@ -288,6 +323,7 @@ classDiagram
     + send(text: String, attachment: String) Message
     + contactsVisible() Boolean
     + isReadOnly() Boolean
+    + markAllReadFor(user: User)
   }
   class Message {
     - id: Integer
@@ -301,6 +337,7 @@ classDiagram
     - id: Integer
     - eventType: String
     - body: String
+    - url: String
     - channel: String
     - sentAt: Date
     - readAt: Date
@@ -324,56 +361,56 @@ classDiagram
     - moderationStatus: String
     - createdAt: Date
     / overallScore: Float
-    + submit()
     + reply(text: String)
-    + report(reason: String) ReviewReport
+    + canBeReportedBy(user: User) Boolean
+    + moderate(action: String, reason: String) ModerationAction
   }
   class ReviewPhoto {
     - id: Integer
     - path: String
+    - sortOrder: Integer
   }
   class ReviewReport {
     - id: Integer
     - reason: String
-    - status: String
-    - resolution: String
     - createdAt: Date
-    + submit()
-    + resolve(action: String)
+    - resolvedAt: Date
   }
 
   %% ============ Trust and administration (F17, F19, F20) ============
   class VerificationRequest {
     - id: Integer
     - nidNumber: String
+    - nidFrontPath: String
+    - nidBackPath: String
+    - extraDocumentPath: String
     - status: String
-    - submittedAt: Date
+    - createdAt: Date
     - reviewedAt: Date
     - rejectionReason: String
-    + submit()
+    + hasTakenNid() Boolean
     + approve()
     + reject(reason: String)
-  }
-  class VerificationDocument {
-    - id: Integer
-    - documentType: String
-    - filePath: String
   }
   class Dispute {
     - id: Integer
     - reason: String
     - status: String
     - openedAt: Date
+    - underReviewAt: Date
     - resolvedAt: Date
     - resolutionAction: String
     - resolutionReason: String
-    + submit()
-    + addEvidence(filePath: String)
-    + resolve(action: String)
+    - refundAmount: Double
+    + submit(booking: Booking, reason: String)
+    + addEvidence(filePath: String, description: String) DisputeEvidence
+    + markUnderReview()
+    + resolve(action: String, reason: String, refundAmount: Double)
   }
   class DisputeEvidence {
     - id: Integer
     - filePath: String
+    - originalName: String
     - description: String
     - uploadedAt: Date
   }
@@ -381,6 +418,7 @@ classDiagram
     - id: Integer
     - action: String
     - reason: String
+    - suspendedUntil: Date
     - createdAt: Date
   }
 
@@ -401,7 +439,6 @@ classDiagram
   Booking "1" *-- "0..*" JobStatusUpdate : records
   Conversation "1" *-- "0..*" Message : contains
   Review "1" *-- "0..*" ReviewPhoto : has
-  VerificationRequest "1" *-- "1..*" VerificationDocument : contains
   Dispute "1" *-- "0..*" DisputeEvidence : has
 
   %% ============ Aggregation (whole first) ============
@@ -411,19 +448,23 @@ classDiagram
   ProviderService "0..*" -- "1" Service : prices
   Customer "1" -- "0..*" ServiceRequest : posts
   ServiceRequest "0..*" -- "1" Service : is for
+  ServiceRequest "1" -- "0..*" ProviderResponse : is timed by
+  Provider "1" -- "0..*" ProviderResponse : has
   Provider "1" -- "0..*" Quotation : submits
   Quotation "0..*" -- "1" ServiceRequest : answers
   ServiceRequest "1" -- "0..*" DispatchOffer : triggers
   DispatchOffer "0..*" -- "1" Provider : is sent to
-  DispatchOffer "0..*" -- "1" MatchingWeights : is ranked by
+  DispatchOffer "0..*" -- "0..1" MatchingWeights : is ranked by
   ServiceRequest "1" -- "0..1" Booking : results in
   Quotation "0..1" -- "0..1" Booking : becomes
   DispatchOffer "0..1" -- "0..1" Booking : becomes
   Provider "1" -- "0..*" Booking : fulfils
   Booking "1" -- "0..*" Payment : is paid by
   Payment "1" -- "0..*" Refund : is refunded by
-  PromoCode "0..1" -- "0..*" Booking : discounts
-  PromoCode "0..*" -- "0..*" ServiceCategory : is limited to
+  PromoCode "1" -- "0..*" PromoRedemption : is used in
+  PromoRedemption "0..1" -- "1" Booking : discounts
+  Customer "1" -- "0..*" PromoRedemption : makes
+  PromoCode "0..*" -- "0..1" ServiceCategory : is limited to
   Provider "1" -- "0..*" PayoutRequest : requests
   ServiceRequest "1" -- "0..*" Conversation : is discussed in
   Booking "0..1" -- "0..1" Conversation : continues in
@@ -438,31 +479,30 @@ classDiagram
   User "1" -- "0..*" Dispute : raises
   Dispute "0..*" -- "1" Booking : is about
   Dispute "0..1" -- "0..*" Refund : leads to
+  Dispute "0..*" -- "0..1" User : penalizes
+  User "1" -- "0..*" DisputeEvidence : uploads
   Administrator "1" -- "0..*" ServiceCategory : manages
   Administrator "0..1" -- "0..*" VerificationRequest : reviews
   Administrator "0..1" -- "0..*" PayoutRequest : approves
   Administrator "0..1" -- "0..*" Dispute : resolves
-  Administrator "0..1" -- "0..*" ReviewReport : resolves
+  ModerationAction "0..*" -- "0..1" Review : decides on
   Administrator "1" -- "0..*" PromoCode : creates
-  Administrator "1" -- "0..*" MatchingWeights : sets
-  Administrator "1" -- "0..*" ModerationAction : performs
+  Administrator "0..1" -- "0..*" MatchingWeights : sets
+  Administrator "0..1" -- "0..*" ModerationAction : performs
   ModerationAction "0..*" -- "1" User : targets
 
-  %% ============ Colours by area; a thick border means it already exists in the code ============
+  %% ============ Colours by area (every class exists in the code) ============
+  %% The PDF takes its colours from class-diagram.html; these are for other Mermaid viewers.
   classDef account fill:#eef1f4,stroke:#5b616b,color:#1d2127
-  classDef accountBuilt fill:#eef1f4,stroke:#1d2127,stroke-width:3px,color:#1d2127
-  classDef providerBuilt fill:#e7f3f1,stroke:#0b5c55,stroke-width:3px,color:#1d2127
-  classDef bookingBuilt fill:#e8f0fb,stroke:#1d4479,stroke-width:3px,color:#1d2127
+  classDef provider fill:#e7f3f1,stroke:#0f766e,color:#1d2127
   classDef booking fill:#e8f0fb,stroke:#2c5d9b,color:#1d2127
   classDef money fill:#fdf3e1,stroke:#8a5300,color:#1d2127
   classDef talk fill:#f1edfb,stroke:#5b3e96,color:#1d2127
   classDef trust fill:#fbecec,stroke:#9b2c2c,color:#1d2127
 
-  cssClass "User,Customer,Provider,Administrator" accountBuilt
-  cssClass "NotificationPreference" account
-  cssClass "ServiceCategory,Service,ProviderService,Certification,PortfolioItem,WorkingHour,DayOff" providerBuilt
-  cssClass "ServiceRequest,ServiceRequestPhoto,Booking" bookingBuilt
-  cssClass "Quotation,QuoteItem,DispatchOffer,MatchingWeights,JobStatusUpdate" booking
-  cssClass "Payment,Refund,PromoCode,PayoutRequest" money
+  cssClass "User,Customer,Provider,Administrator,NotificationPreference" account
+  cssClass "ServiceCategory,Service,ProviderService,Certification,PortfolioItem,WorkingHour,DayOff" provider
+  cssClass "ServiceRequest,ServiceRequestPhoto,ProviderResponse,Booking,Quotation,QuoteItem,DispatchOffer,MatchingWeights,JobStatusUpdate" booking
+  cssClass "Payment,Refund,PromoCode,PromoRedemption,PayoutRequest" money
   cssClass "Conversation,Message,Notification,Review,ReviewPhoto,ReviewReport" talk
-  cssClass "VerificationRequest,VerificationDocument,Dispute,DisputeEvidence,ModerationAction" trust
+  cssClass "VerificationRequest,Dispute,DisputeEvidence,ModerationAction" trust

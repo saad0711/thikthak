@@ -1,16 +1,13 @@
 <?php
 
 use App\Http\Controllers\AccountController;
-use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
-
 use App\Http\Controllers\Admin\AnalyticsController;
-use App\Http\Controllers\Admin\PayoutRequestController as AdminPayoutRequestController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
-use App\Http\Controllers\Admin\ModerationLogController;
-
 use App\Http\Controllers\Admin\MatchingWeightsController;
-
+use App\Http\Controllers\Admin\ModerationLogController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\PayoutRequestController as AdminPayoutRequestController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
@@ -23,11 +20,23 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CertificationController;
+use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\Customer\BookingController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\Customer\InstantBookingController;
 use App\Http\Controllers\Customer\QuotationController as CustomerQuotationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DisputeController;
+use App\Http\Controllers\DisputeEvidenceController;
+use App\Http\Controllers\JobStatusController;
+use App\Http\Controllers\MessageController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationPreferenceController;
+use App\Http\Controllers\PaymentCallbackController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PortfolioItemController;
+use App\Http\Controllers\PromoRedemptionController;
 use App\Http\Controllers\Provider\AvailabilityController;
 use App\Http\Controllers\Provider\BookingController as ProviderBookingController;
 use App\Http\Controllers\Provider\DashboardController as ProviderDashboardController;
@@ -39,30 +48,18 @@ use App\Http\Controllers\Provider\PaymentController as ProviderPaymentController
 use App\Http\Controllers\Provider\QuotationController as ProviderQuotationController;
 use App\Http\Controllers\Provider\ScheduleController;
 use App\Http\Controllers\Provider\VerificationController as ProviderVerificationController;
-use App\Http\Controllers\ServiceRequestController;
-use App\Http\Controllers\CertificationController;
-use App\Http\Controllers\PortfolioItemController;
-use App\Http\Controllers\PromoRedemptionController;
 use App\Http\Controllers\ProviderComparisonController;
 use App\Http\Controllers\ProviderDiscoveryController;
-use App\Http\Controllers\ProviderProfileController;
-use App\Http\Controllers\ReviewController;
-use App\Http\Controllers\ProviderServiceController;
-use App\Http\Controllers\ServiceAreaController;
-use App\Http\Controllers\VerificationDocumentController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ConversationController;
-use App\Http\Controllers\DisputeController;
-use App\Http\Controllers\DisputeEvidenceController;
-use App\Http\Controllers\JobStatusController;
-use App\Http\Controllers\MessageController;
-use App\Http\Controllers\PaymentCallbackController;
-use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProviderEarningsController;
-use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\NotificationPreferenceController;
+use App\Http\Controllers\ProviderProfileController;
+use App\Http\Controllers\ProviderServiceController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\ServiceAreaController;
+use App\Http\Controllers\ServiceRequestController;
+use App\Http\Controllers\VerificationDocumentController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /*
@@ -199,12 +196,14 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
 
         // F10: reply once to a review
         Route::post('/reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
+
         // F16: Earnings and payout requests
         Route::get('/earnings', [ProviderEarningsController::class, 'index'])
             ->name('earnings.index');
-        
+
         Route::post('/payout-requests', [ProviderEarningsController::class, 'store'])
             ->name('payout-requests.store');
+
         // F6: Instant jobs offered to this provider
         Route::get('/instant', [InstantJobController::class, 'index'])->name('instant.index');
         Route::post('/instant/{dispatchOffer}/accept', [InstantJobController::class, 'accept'])->name('instant.accept');
@@ -217,17 +216,17 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         // F13: Professional Profile & Portfolio
         Route::get('/profile', [ProviderProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [ProviderProfileController::class, 'update'])->name('profile.update');
-        
+
         Route::put('/profile/services', [ProviderServiceController::class, 'update'])->name('services.update');
-        
+
         Route::put('/profile/area', [ServiceAreaController::class, 'update'])->name('area.update');
-        
+
         Route::post('/certifications', [CertificationController::class, 'store'])->name('certifications.store');
         Route::get('/certifications/{certification}/edit', [CertificationController::class, 'edit'])->name('certifications.edit');
         Route::get('/certifications/{certification}/file', [CertificationController::class, 'download'])->name('certifications.file');
         Route::put('/certifications/{certification}', [CertificationController::class, 'update'])->name('certifications.update');
         Route::delete('/certifications/{certification}', [CertificationController::class, 'destroy'])->name('certifications.destroy');
-        
+
         Route::post('/portfolio', [PortfolioItemController::class, 'store'])->name('portfolio.store');
         Route::delete('/portfolio/{portfolioItem}', [PortfolioItemController::class, 'destroy'])->name('portfolio.destroy');
 
@@ -268,15 +267,16 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         // F16: Admin payout management
         Route::get('/payout-requests', [AdminPayoutRequestController::class, 'index'])
             ->name('payout-requests.index');
-        
+
         Route::post('/payout-requests/{payoutRequest}/approve', [AdminPayoutRequestController::class, 'approve'])
             ->name('payout-requests.approve');
-        
+
         Route::post('/payout-requests/{payoutRequest}/reject', [AdminPayoutRequestController::class, 'reject'])
             ->name('payout-requests.reject');
-        
+
         Route::post('/payout-requests/{payoutRequest}/mark-paid', [AdminPayoutRequestController::class, 'markPaid'])
             ->name('payout-requests.mark-paid');
+
         // F9: Promo codes
         Route::resource('promos', PromoCodeController::class)->except('show', 'destroy')->parameters(['promos' => 'promoCode']);
         Route::patch('/promos/{promoCode}/toggle', [PromoCodeController::class, 'toggle'])->name('promos.toggle');
@@ -346,16 +346,22 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
 
     Route::get('/notifications', [NotificationController::class, 'index'])
         ->name('notifications.index');
-    
+
+    Route::get('/notifications/latest', [NotificationController::class, 'latest'])
+        ->name('notifications.latest');
+
+    Route::get('/notifications/{notification}/open', [NotificationController::class, 'open'])
+        ->name('notifications.open');
+
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
         ->name('notifications.read');
-    
+
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
         ->name('notifications.read-all');
-    
+
     Route::get('/notification-preferences', [NotificationPreferenceController::class, 'edit'])
         ->name('notification-preferences.edit');
-    
+
     Route::put('/notification-preferences', [NotificationPreferenceController::class, 'update'])
         ->name('notification-preferences.update');
 });

@@ -95,9 +95,9 @@
                             <div>
                                 <label for="refund_amount" class="label">Partial refund (BDT)</label>
                                 <input id="refund_amount" name="refund_amount" type="number" step="1" min="1"
-                                       max="{{ $settledPayment ? (int) $settledPayment->amount - 1 : '' }}"
+                                       max="{{ $settledPayment ? (int) $settledPayment->refundableAmount() - 1 : '' }}"
                                        value="{{ old('refund_amount') }}" class="input"
-                                       placeholder="{{ $settledPayment ? 'Less than '.$settledPayment->amountLabel() : 'Only for partial refund' }}">
+                                       placeholder="{{ $settledPayment ? 'Less than '.\App\Support\Money::bdt($settledPayment->refundableAmount()) : 'Only for partial refund' }}">
                                 <p class="hint">Required only for Partial refund.</p>
                                 @error('refund_amount')
                                     <p class="field-error">{{ $message }}</p>

@@ -8,7 +8,7 @@
 
   Needs an internet connection: Mermaid 12.3.0 and its ELK layout load from cdn.jsdelivr.net.
   After Mermaid draws the diagram, the script below:
-    - colours each class by its cssClass area (thick border = already built)
+    - colours each class by its cssClass area
     - adds a small solid triangle to each association name, showing which way it reads
     - moves multiplicities out from under the class boxes
     - sizes the printed page to the diagram, so it prints on one page
@@ -73,14 +73,11 @@
     const el = holder.querySelector('svg');
 
     // Colour each class box by its area (the cssClass names at the end of the .mmd file).
-    // [fill, border colour, border width]; the "...Built" areas get a thick border.
+    // [fill, border colour, border width]
     const palette = {
       account:       ['#eef1f4', '#5b616b', 1.5],
-      accountBuilt:  ['#eef1f4', '#1d2127', 3.5],
       provider:      ['#e7f3f1', '#0f766e', 1.5],
-      providerBuilt: ['#e7f3f1', '#0b5c55', 3.5],
       booking:       ['#e8f0fb', '#2c5d9b', 1.5],
-      bookingBuilt:  ['#e8f0fb', '#1d4479', 3.5],
       money:         ['#fdf3e1', '#8a5300', 1.5],
       talk:          ['#f1edfb', '#5b3e96', 1.5],
       trust:         ['#fbecec', '#9b2c2c', 1.5],

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DispatchOfferStatus;
 use App\Enums\ServiceRequestStatus;
 use App\Exceptions\OfferUnavailable;
+use App\Services\NotificationDispatcher;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -144,6 +145,13 @@ class DispatchOffer extends Model
             $request->transitionTo(ServiceRequestStatus::Assigned);
 
             $this->setRawAttributes($offer->getAttributes(), true);
+
+            DB::afterCommit(fn () => app(NotificationDispatcher::class)->send(
+                $request->customer,
+                'booking.confirmed',
+                "{$provider->user->name} accepted your urgent {$request->service->name} job and is due at {$start->format('g:i a')}.",
+                route('bookings.show', $booking, false),
+            ));
 
             return $booking;
         });

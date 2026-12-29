@@ -170,6 +170,38 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Earnings & payouts (F16)
+    |--------------------------------------------------------------------------
+    |
+    | An online payment stays pending for hold_days before it can be withdrawn.
+    | The hold is as long as the dispute window, so money isn't paid out while
+    | the customer can still complain.
+    |
+    */
+
+    'payouts' => [
+        'minimum' => 500,
+        'hold_days' => 7,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notifications (F11)
+    |--------------------------------------------------------------------------
+    |
+    | Every event appears in the notification center. Only these key events are
+    | also emailed (* matches anything). poll_seconds is how often an open page
+    | checks for new ones.
+    |
+    */
+
+    'notifications' => [
+        'email_events' => ['booking.*', 'quotation.*', 'job.completed', 'payment.*', 'payout.*', 'verification.*', 'dispute.*'],
+        'poll_seconds' => 10,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Dispute & complaint resolution (F19)
     |--------------------------------------------------------------------------
     */

@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Events\NotificationCreated;
 use App\Mail\NotificationEmail;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -19,6 +19,7 @@ class Notification extends Model
         'user_id',
         'event_type',
         'body',
+        'url',
         'channel',
         'sent_at',
         'read_at',
@@ -40,6 +41,7 @@ class Notification extends Model
         try {
             if ($this->channel === 'in_app') {
                 event(new NotificationCreated($this));
+
                 return;
             }
 
@@ -54,6 +56,12 @@ class Notification extends Model
                 'error' => $exception->getMessage(),
             ]);
         }
+    }
+
+    // e.g. "payment.received" is shown as "Payment received".
+    public function title(): string
+    {
+        return str($this->event_type)->replace(['.', '_'], ' ')->ucfirst()->toString();
     }
 
     // Class-diagram operation: markRead().

@@ -7,6 +7,7 @@ use App\Http\Requests\ReportReviewRequest;
 use App\Http\Requests\StoreReviewRequest;
 use App\Models\Booking;
 use App\Models\Review;
+use App\Services\NotificationDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -40,6 +41,13 @@ class ReviewController extends Controller
                 ]);
             }
         });
+
+        app(NotificationDispatcher::class)->send(
+            $booking->providerProfile->user,
+            'review.received',
+            $request->user()->name.' reviewed your '.$booking->serviceRequest->service->name.' job. You can reply once.',
+            route('providers.show', $booking->provider_profile_id, false).'#reviews',
+        );
 
         return redirect()->route('bookings.show', $booking)->with('status', 'Thanks, your review is posted.');
     }

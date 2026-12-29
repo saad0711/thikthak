@@ -49,8 +49,8 @@ class Refund extends Model
     }
 
     /**
-     * Class diagram: process(). Records the refund and marks the payment
-     * Refunded. With a live gateway, its refund API would be called here; in
+     * Class diagram: process(). Records the refund, and marks the payment
+     * Refunded once all of it has been given back. With a live gateway, its refund API would be called here; in
      * the sandbox the refund is only recorded.
      */
     public function process(User $admin): void
@@ -61,8 +61,11 @@ class Refund extends Model
         $this->save();
 
         $payment = $this->payment;
-        $payment->status = PaymentStatus::Refunded;
-        $payment->save();
+        $payment->load('refunds');
+        if ($payment->refundableAmount() <= 0) {
+            $payment->status = PaymentStatus::Refunded;
+            $payment->save();
+        }
         $payment->generateReceipt();
     }
 }

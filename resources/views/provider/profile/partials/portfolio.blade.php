@@ -1,12 +1,12 @@
 {{-- Portfolio: grid of past-work images and an upload form. --}}
-<section id="portfolio" class="bg-white p-5 rounded shadow">
+<section id="portfolio" class="card">
     <h2 class="text-lg font-semibold mb-1">Portfolio</h2>
-    <p class="text-sm text-gray-600 mb-3">
+    <p class="text-sm text-stone-600 mb-3">
         Photos of your past work. You have {{ $profile->portfolioItems->count() }} of {{ $maxPortfolioItems }}.
     </p>
 
     @if ($profile->portfolioItems->isEmpty())
-        <p class="text-gray-600 mb-4">You have not uploaded any portfolio images yet.</p>
+        <p class="text-stone-600 mb-4">You have not uploaded any portfolio images yet.</p>
     @else
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-4">
             @foreach ($profile->portfolioItems as $item)
@@ -19,7 +19,7 @@
                           onsubmit="return confirm('Delete this image?');">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="text-sm text-red-600 hover:underline">Delete</button>
+                        <button type="submit" class="text-sm font-medium text-rose-600 hover:underline">Delete</button>
                     </form>
                 </div>
             @endforeach
@@ -31,14 +31,14 @@
         @csrf
 
         <div>
-            <label for="portfolio_image" class="block text-sm font-medium">Image (JPG, PNG or WebP, up to 2 MB)</label>
+            <label for="portfolio_image" class="label">Image (JPG, PNG or WebP, up to 2 MB)</label>
             <input type="file" id="portfolio_image" name="image" accept=".jpg,.jpeg,.png,.webp">
         </div>
         <div>
-            <label for="portfolio_caption" class="block text-sm font-medium">Caption (optional, up to 150 characters)</label>
-            <input type="text" id="portfolio_caption" name="caption" maxlength="150" value="{{ old('caption') }}" class="border rounded p-2 w-full">
+            <label for="portfolio_caption" class="label">Caption (optional, up to 150 characters)</label>
+            <input type="text" id="portfolio_caption" name="caption" maxlength="150" value="{{ old('caption') }}" class="input">
         </div>
 
-        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded">Upload image</button>
+        <button type="submit" class="btn-primary">Upload image</button>
     </form>
 </section>

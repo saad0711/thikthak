@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\NotificationDispatcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -120,7 +121,7 @@ class Conversation extends Model
     // ----- Actions -----
 
     // Class diagram: send(text, attachment) : Message
-    // F11 (notifications) can notify the other person from here later.
+    // F11: the other person gets one notification per chat until they read it, not one per message.
     public function send(User $sender, ?string $body, ?string $attachmentPath = null): Message
     {
         $message = $this->messages()->create([
@@ -132,7 +133,22 @@ class Conversation extends Model
         // Move this chat to the top of the inbox.
         $this->touch();
 
+        $other = $this->otherParty($sender);
+        if (! $this->unreadNotificationsFor($other)->exists()) {
+            app(NotificationDispatcher::class)->send($other, 'message.received', "{$sender->name} sent you a message.", $this->path());
+        }
+
         return $message;
+    }
+
+    private function path(): string
+    {
+        return route('conversations.show', $this, false);
+    }
+
+    private function unreadNotificationsFor(User $user): HasMany
+    {
+        return $user->unreadAppNotifications()->where('event_type', 'message.received')->where('url', $this->path());
     }
 
     // Mark every message from the OTHER person as read (my own messages stay as they are).
@@ -142,6 +158,8 @@ class Conversation extends Model
             ->where('sender_id', '!=', $user->id)
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
+
+        $this->unreadNotificationsFor($user)->update(['read_at' => now()]);
     }
 
     // One short line for the inbox list.

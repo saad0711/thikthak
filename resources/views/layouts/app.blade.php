@@ -12,7 +12,11 @@
     @endif
 </head>
 <body class="flex min-h-screen flex-col bg-stone-50 text-stone-800 antialiased"
-      data-auth-user-id="{{ auth()->id() ?? '' }}">
+      @auth
+          data-notifications-url="{{ route('notifications.latest', absolute: false) }}"
+          data-notifications-last="{{ auth()->user()->appNotifications()->max('id') ?? 0 }}"
+          data-notifications-seconds="{{ config('thikthak.notifications.poll_seconds') }}"
+      @endauth>
     @include('partials.nav')
 
     <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
@@ -20,6 +24,10 @@
 
         @yield('content')
     </main>
+
+    @auth
+        <div data-notification-toasts class="fixed inset-x-4 bottom-4 z-50 space-y-3 sm:left-auto sm:w-80" role="status" aria-live="polite"></div>
+    @endauth
 
     <footer class="border-t border-stone-200 bg-white">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-stone-500">

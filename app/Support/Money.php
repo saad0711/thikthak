@@ -13,7 +13,10 @@ class Money
             return '—';
         }
 
-        return '৳'.number_format((float) $amount);
+        $amount = round((float) $amount, 2);
+
+        // Paisa only when there are some.
+        return ($amount < 0 ? '-' : '').'৳'.number_format(abs($amount), fmod($amount, 1) === 0.0 ? 0 : 2);
     }
 
     public static function range(int|float|string|null $min, int|float|string|null $max): string

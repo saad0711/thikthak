@@ -50,7 +50,7 @@
                                     @error('reason') <p class="field-error">{{ $message }}</p> @enderror
                                 @endif
                             </div>
-                            <button type="submit" class="btn-secondary">Refund {{ $payment->amountLabel() }}</button>
+                            <button type="submit" class="btn-secondary">Refund {{ \App\Support\Money::bdt($payment->refundableAmount()) }}</button>
                         </form>
                     </details>
                 @endcan

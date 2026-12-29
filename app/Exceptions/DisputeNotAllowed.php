@@ -19,6 +19,16 @@ class DisputeNotAllowed extends DomainException
         return new self("Disputes can only be raised within {$days} days of the booking.");
     }
 
+    public static function tooEarly(): self
+    {
+        return new self('A dispute can be raised once the job\'s time has come, or after it is cancelled.');
+    }
+
+    public static function alreadyDecided(): self
+    {
+        return new self('Your dispute about this booking has already been decided.');
+    }
+
     public static function alreadyOpen(): self
     {
         return new self('This booking already has an open dispute.');

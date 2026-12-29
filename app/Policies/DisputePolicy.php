@@ -19,24 +19,9 @@ class DisputePolicy
 
     public function create(User $user, Booking $booking): Response
     {
-        $isParticipant = (int) $booking->customer_id === (int) $user->id
-            || (int) $booking->providerProfile?->user_id === (int) $user->id;
+        $problem = $booking->disputeProblemFor($user);
 
-        if (! $isParticipant) {
-            return Response::deny('Only the customer or provider of this booking can raise a dispute.');
-        }
-
-        if (! $booking->isWithinDisputeWindow()) {
-            $days = (int) config('thikthak.disputes.window_days', 7);
-
-            return Response::deny("Disputes can only be raised within {$days} days of the booking.");
-        }
-
-        if ($booking->hasOpenDispute()) {
-            return Response::deny('This booking already has an open dispute.');
-        }
-
-        return Response::allow();
+        return $problem === null ? Response::allow() : Response::deny($problem->getMessage());
     }
 
     public function addEvidence(User $user, Dispute $dispute): Response

@@ -17,6 +17,9 @@
                 <h1 class="mt-3 text-xl font-semibold text-emerald-900">Payment received</h1>
                 <p class="mt-1 text-3xl font-semibold tabular-nums text-stone-900">{{ $payment->amountLabel() }}</p>
                 <p class="mt-1 text-sm text-stone-600">Receipt {{ $payment->receipt_number }} · {{ $payment->settled_at->format('j F Y, g:i a') }}</p>
+                @if ($payment->isPartlyRefunded())
+                    <p class="mt-1 text-sm font-medium text-violet-800">{{ \App\Support\Money::bdt($payment->refundedAmount()) }} was refunded: "{{ $payment->refunds->last()->reason }}"</p>
+                @endif
                 <a href="{{ route('payments.receipt', $payment) }}" class="btn-primary mt-4">Download PDF receipt</a>
             </div>
         @elseif ($status === \App\Enums\PaymentStatus::Refunded)
@@ -68,7 +71,7 @@
                 <div><dt class="text-stone-500">Method</dt><dd class="font-medium">{{ $payment->methodLabel() }}</dd></div>
                 <div><dt class="text-stone-500">Transaction ID</dt><dd class="font-medium tabular-nums">{{ $payment->transaction_reference }}</dd></div>
                 @if (! $isCustomer)
-                    <div><dt class="text-stone-500">Platform commission ({{ rtrim(rtrim($payment->commission_rate, '0'), '.') }}%)</dt><dd class="font-medium">{{ \App\Support\Money::bdt($payment->commission) }}</dd></div>
+                    <div><dt class="text-stone-500">Platform commission ({{ rtrim(rtrim($payment->commission_rate, '0'), '.') }}%)</dt><dd class="font-medium">{{ \App\Support\Money::bdt($payment->netCommission()) }}</dd></div>
                     <div><dt class="text-stone-500">Provider's share</dt><dd class="font-medium">{{ \App\Support\Money::bdt($payment->providerShare()) }}</dd></div>
                 @endif
             </dl>

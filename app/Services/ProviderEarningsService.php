@@ -2,81 +2,77 @@
 
 namespace App\Services;
 
+use App\Enums\EarningState;
 use App\Enums\PaymentStatus;
+use App\Enums\PayoutStatus;
 use App\Models\Payment;
 use App\Models\ProviderProfile;
-use Illuminate\Support\Facades\DB;
-use RuntimeException;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
+/**
+ * F16: a provider's balances and monthly earnings, worked out from their
+ * payments (F8), refunds, open disputes (F19) and payouts.
+ */
 class ProviderEarningsService
 {
     /**
-     * Record the provider's share of a payment. A new pending payment adds to
-     * pending_balance. A settled payment moves that amount to available_balance.
-     * Failed/cancelled pending payments remove the reserved pending earning.
-     * The F16 marker makes repeated calls safe.
+     * pending:   online money still in the hold period
+     * frozen:    online money held by an open dispute
+     * available: what can be withdrawn now (below zero if the provider owes ThikThak)
+     * withdrawn: payouts requested, approved or paid
+     *
+     * @return array{pending: float, frozen: float, available: float, withdrawn: float}
      */
-    public function syncPayment(ProviderProfile $profile, Payment $payment): void
+    public function balances(ProviderProfile $profile): array
     {
-        DB::transaction(function () use ($profile, $payment) {
-            $lockedPayment = Payment::query()
-                ->whereKey($payment->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        $payments = $this->payments($profile);
+        $inState = fn (EarningState ...$states) => (float) $payments
+            ->filter(fn (Payment $payment) => in_array($payment->earningState(), $states, true))
+            ->sum(fn (Payment $payment) => $payment->balanceChange());
 
-            $lockedProfile = ProviderProfile::query()
-                ->whereKey($profile->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        $withdrawn = (float) $profile->payoutRequests()
+            ->whereIn('status', [PayoutStatus::Pending->value, PayoutStatus::Approved->value, PayoutStatus::Paid->value])
+            ->sum('amount');
 
-            // The existing F8 Payment model stores amount and commission.
-            // providerShare() returns amount minus commission.
-            $amount = round((float) $lockedPayment->providerShare(), 2);
-            if ($amount <= 0) {
-                throw new RuntimeException('The provider share must be greater than zero before recording earnings.');
-            }
+        return [
+            'pending' => round($inState(EarningState::Pending), 2),
+            'frozen' => round($inState(EarningState::Frozen), 2),
+            'available' => round($inState(EarningState::Available, EarningState::Cash, EarningState::Refunded) - $withdrawn, 2),
+            'withdrawn' => round($withdrawn, 2),
+        ];
+    }
 
-            $state = $lockedPayment->f16_earning_state;
-            $status = $lockedPayment->status;
+    /**
+     * What the provider earned after commission and refunds, month by month,
+     * for the chart. Months without earnings are included.
+     *
+     * @return array<int, array{label: string, value: float}>
+     */
+    public function monthly(ProviderProfile $profile, int $months = 6): array
+    {
+        $first = CarbonImmutable::now()->startOfMonth()->subMonths($months - 1);
+        $byMonth = $this->payments($profile)
+            ->groupBy(fn (Payment $payment) => $payment->settled_at->format('Y-m'))
+            ->map(fn (Collection $group) => (float) $group->sum(fn (Payment $payment) => $payment->providerShare()));
 
-            if ($state === null) {
-                if ($status === PaymentStatus::Pending) {
-                    $lockedProfile->pending_balance = round((float) $lockedProfile->pending_balance + $amount, 2);
-                    $lockedPayment->f16_earning_state = 'pending';
-                    $lockedPayment->f16_earning_credited_at = now();
-                } elseif ($status === PaymentStatus::Paid && $lockedPayment->settled_at !== null) {
-                    // Also supports a payment first seen by F16 after it was settled.
-                    $lockedProfile->available_balance = round((float) $lockedProfile->available_balance + $amount, 2);
-                    $lockedPayment->f16_earning_state = 'available';
-                    $lockedPayment->f16_earning_credited_at = now();
-                } else {
-                    // Failed/cancelled payments that were never credited do nothing.
-                    return;
-                }
-            } elseif ($state === 'pending' && $status === PaymentStatus::Paid && $lockedPayment->settled_at !== null) {
-                $pending = (float) $lockedProfile->pending_balance;
-                if ($pending < $amount) {
-                    throw new RuntimeException('Pending balance is lower than the earning being released.');
-                }
+        return collect(range(0, $months - 1))
+            ->map(fn (int $offset) => $first->addMonths($offset))
+            ->map(fn (CarbonImmutable $month) => [
+                'label' => $month->format('M Y'),
+                'value' => round((float) ($byMonth[$month->format('Y-m')] ?? 0), 2),
+            ])
+            ->all();
+    }
 
-                $lockedProfile->pending_balance = round($pending - $amount, 2);
-                $lockedProfile->available_balance = round((float) $lockedProfile->available_balance + $amount, 2);
-                $lockedPayment->f16_earning_state = 'available';
-            } elseif ($state === 'pending' && in_array($status, [PaymentStatus::Failed, PaymentStatus::Cancelled], true)) {
-                $pending = (float) $lockedProfile->pending_balance;
-                if ($pending < $amount) {
-                    throw new RuntimeException('Pending balance is lower than the earning being reversed.');
-                }
-
-                $lockedProfile->pending_balance = round($pending - $amount, 2);
-                $lockedPayment->f16_earning_state = 'reversed';
-            } else {
-                // Already credited/reversed; repeated callbacks cannot add it twice.
-                return;
-            }
-
-            $lockedProfile->save();
-            $lockedPayment->save();
-        });
+    /**
+     * @return Collection<int, Payment>
+     */
+    private function payments(ProviderProfile $profile): Collection
+    {
+        return $profile->payments()
+            ->whereIn('status', [PaymentStatus::Paid->value, PaymentStatus::Refunded->value])
+            ->with(['refunds', 'booking.disputes'])
+            ->get();
     }
 }

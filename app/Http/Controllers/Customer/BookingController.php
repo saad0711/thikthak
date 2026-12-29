@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Customer;
 
-use App\Services\NotificationDispatcher;
 use App\Enums\UserRole;
 use App\Exceptions\SlotUnavailable;
 use App\Http\Controllers\Controller;
@@ -14,6 +13,7 @@ use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Services\BookingScheduler;
+use App\Services\NotificationDispatcher;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,10 +88,12 @@ class BookingController extends Controller
         } catch (SlotUnavailable $e) {
             return back()->withInput()->withErrors(['slot' => $e->getMessage()]);
         }
+
         app(NotificationDispatcher::class)->send(
             $providerProfile->user,
             'booking.created',
-            'A customer has booked one of your available time slots.'
+            $request->user()->name.' booked you for '.$booking->serviceRequest->service->name.' on '.$booking->scheduled_start->format('l, j F \a\t g:i a').'.',
+            route('provider.bookings.show', $booking, false),
         );
 
         return redirect()->route('bookings.show', $booking)
@@ -133,18 +135,20 @@ class BookingController extends Controller
     public function update(RescheduleBookingRequest $request, Booking $booking): RedirectResponse
     {
         $hadTime = $booking->isScheduled();
-        
+
         try {
             $this->scheduler->reschedule($booking, $request->startsAt());
         } catch (SlotUnavailable $e) {
             return back()->withInput()->withErrors(['slot' => $e->getMessage()]);
         }
+
         app(NotificationDispatcher::class)->send(
             $booking->providerProfile->user,
             $hadTime ? 'booking.rescheduled' : 'booking.scheduled',
             $hadTime
-                ? 'A customer has rescheduled a booking.'
-                : 'A customer has selected a time for the booking.'
+                ? $request->user()->name.' moved your '.$booking->serviceRequest->service->name.' booking to '.$booking->scheduled_start->format('l, j F \a\t g:i a').'.'
+                : $request->user()->name.' picked '.$booking->scheduled_start->format('l, j F \a\t g:i a').' for your '.$booking->serviceRequest->service->name.' job.',
+            route('provider.bookings.show', $booking, false),
         );
 
         return redirect()->route('bookings.show', $booking)
@@ -163,7 +167,8 @@ class BookingController extends Controller
         app(NotificationDispatcher::class)->send(
             $booking->providerProfile->user,
             'booking.cancelled',
-            'A customer has cancelled a booking.'
+            $request->user()->name.' cancelled your '.$booking->serviceRequest->service->name.' booking.',
+            route('provider.bookings.show', $booking, false),
         );
 
         return redirect()->route('bookings.show', $booking)->with('status', $booking->is_late_cancellation

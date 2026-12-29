@@ -214,6 +214,14 @@ class InstantDispatcher
             ]);
         }
 
+        // F11: tell each of them; they only have a few minutes to answer.
+        DB::afterCommit(fn () => $batch->each(fn (array $candidate) => app(NotificationDispatcher::class)->send(
+            $candidate['profile']->user,
+            'instant.offered',
+            "Urgent job: {$request->service->name} in {$request->area_name}. The first provider to accept gets it.",
+            route('provider.instant.index', absolute: false),
+        )));
+
         return $batch->count();
     }
 

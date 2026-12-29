@@ -11,13 +11,11 @@ class NotificationEmail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Notification $notification)
-    {
-    }
+    public function __construct(public Notification $notification) {}
 
     public function build(): self
     {
-        return $this->subject('ThikThak - ' . str_replace('.', ' ', $this->notification->event_type))
+        return $this->subject('ThikThak: '.$this->notification->title())
             ->view('emails.notification');
     }
 }

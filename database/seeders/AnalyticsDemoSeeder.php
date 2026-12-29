@@ -92,6 +92,10 @@ class AnalyticsDemoSeeder extends Seeder
                 $booking->customer()->associate($customer);
                 $booking->providerProfile()->associate($provider);
                 $booking->status = $status;
+                if ($status === BookingStatus::Completed) {
+                    $booking->completed_at = $start->addHour();
+                    $booking->customer_confirmed_at = $start->addMinutes(90);
+                }
                 if ($status === BookingStatus::Cancelled) {
                     $booking->cancelled_at = $start->subHours(mt_rand(2, 40));
                     $booking->cancelled_by = mt_rand(0, 2) === 0 ? UserRole::Provider : UserRole::Customer;

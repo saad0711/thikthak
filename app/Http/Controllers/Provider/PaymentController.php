@@ -20,17 +20,17 @@ class PaymentController extends Controller
     public function index(Request $request): View
     {
         $profile = $request->user()->providerProfile;
-        $paid = $profile->payments()->where('status', PaymentStatus::Paid->value);
+        $paid = $profile->payments()->where('status', PaymentStatus::Paid->value)->with('refunds')->get();
 
         return view('provider.payments.index', [
             'payments' => $profile->payments()
                 ->whereIn('status', [PaymentStatus::Pending->value, PaymentStatus::Paid->value, PaymentStatus::Refunded->value])
-                ->with(['booking.serviceRequest.service', 'booking.disputes', 'customer'])
+                ->with(['refunds', 'booking.serviceRequest.service', 'booking.disputes', 'customer'])
                 ->latest()
                 ->paginate(15),
             'totals' => [
-                'received' => (float) (clone $paid)->sum('amount'),
-                'commission' => (float) (clone $paid)->sum('commission'),
+                'received' => $paid->sum(fn (Payment $payment) => $payment->refundableAmount()),
+                'commission' => $paid->sum(fn (Payment $payment) => $payment->netCommission()),
             ],
         ]);
     }

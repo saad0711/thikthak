@@ -1,39 +1,64 @@
 @extends('layouts.app')
 
+@section('title', 'Payout requests')
+
+{{-- F16, admin side: approve or reject a request, send the money in bKash, then mark it paid. --}}
 @section('content')
-<div class="mx-auto max-w-6xl px-4 py-8">
-    <h1 class="text-2xl font-semibold">Provider payout requests</h1>
-    @if (session('status'))
-        <p class="my-4 rounded bg-green-50 p-3 text-green-800">{{ session('status') }}</p>
-    @endif
-    <div class="mt-6 overflow-x-auto rounded-lg border bg-white">
-        <table class="w-full text-left text-sm">
-            <thead class="bg-gray-50"><tr><th class="p-3">Provider</th><th class="p-3">Amount</th><th class="p-3">bKash</th><th class="p-3">Requested</th><th class="p-3">Status</th><th class="p-3">Actions</th></tr></thead>
-            <tbody>
-            @forelse ($payoutRequests as $payout)
-                <tr class="border-t">
-                    <td class="p-3">{{ $payout->providerProfile?->user?->name ?? 'Provider' }}</td>
-                    <td class="p-3">৳{{ number_format((float) $payout->amount, 2) }}</td>
-                    <td class="p-3">{{ $payout->bkash_number }}</td>
-                    <td class="p-3">{{ $payout->requested_at?->format('d M Y, h:i A') }}</td>
-                    <td class="p-3">{{ ucfirst($payout->status) }}</td>
-                    <td class="p-3">
-                        @if ($payout->status === 'pending')
-                            <form method="POST" action="{{ route('admin.payout-requests.approve', $payout) }}" class="mb-2">@csrf<button class="text-green-700 underline">Approve</button></form>
-                            <form method="POST" action="{{ route('admin.payout-requests.reject', $payout) }}" class="flex gap-2">@csrf<input name="reason" required minlength="5" maxlength="500" placeholder="Reason" class="w-32 rounded border px-2 py-1"><button class="text-red-700 underline">Reject</button></form>
-                        @elseif ($payout->status === 'approved')
-                            <form method="POST" action="{{ route('admin.payout-requests.mark-paid', $payout) }}">@csrf<button class="text-blue-700 underline">Mark as paid</button></form>
-                        @else
-                            <span class="text-gray-500">No action</span>
+    <h1 class="page-title">Payout requests</h1>
+    <p class="mt-1 text-sm text-stone-600">Approve a request, send the money in bKash, then mark it as paid.</p>
+
+    <nav class="mt-4 flex flex-wrap gap-2 text-sm" aria-label="Filter by status">
+        @foreach ([null, ...$statuses] as $status)
+            <a href="{{ route('admin.payout-requests.index', array_filter(['status' => $status?->value])) }}"
+               @class(['rounded-full px-3 py-1', 'bg-teal-700 text-white' => $status === $currentStatus, 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100' => $status !== $currentStatus])>{{ $status?->label() ?? 'All' }}</a>
+        @endforeach
+    </nav>
+
+    @error('reason') <p class="field-error mt-4">{{ $message }}</p> @enderror
+
+    <ul class="mt-6 space-y-3">
+        @forelse ($payoutRequests as $payout)
+            <li class="card p-4 text-sm">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <p class="font-semibold"><a href="{{ route('admin.users.show', $payout->providerProfile->user) }}" class="hover:underline">{{ $payout->providerProfile->user->name }}</a> · {{ $payout->amountLabel() }}</p>
+                        <p class="mt-1 text-stone-600">bKash {{ $payout->bkash_number }} · requested {{ $payout->requested_at?->format('j M Y, g:i a') }}</p>
+                        @if ($payout->rejection_reason)
+                            <p class="mt-1 text-stone-600">Rejected: {{ $payout->rejection_reason }}</p>
                         @endif
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="6" class="p-4 text-gray-500">No payout requests found.</td></tr>
-            @endforelse
-            </tbody>
-        </table>
-    </div>
-    <div class="mt-4">{{ $payoutRequests->links() }}</div>
-</div>
+                    </div>
+                    <x-status-badge :status="$payout->status" />
+                </div>
+
+                @if (in_array($payout->status, [\App\Enums\PayoutStatus::Pending, \App\Enums\PayoutStatus::Approved], true))
+                    <div class="mt-4 flex flex-wrap items-start gap-3">
+                        @if ($payout->status === \App\Enums\PayoutStatus::Pending)
+                            <form method="POST" action="{{ route('admin.payout-requests.approve', $payout) }}">
+                                @csrf
+                                <button type="submit" class="btn-primary">Approve</button>
+                            </form>
+                        @else
+                            <form method="POST" action="{{ route('admin.payout-requests.mark-paid', $payout) }}">
+                                @csrf
+                                <button type="submit" class="btn-primary">Mark as paid</button>
+                            </form>
+                        @endif
+                        <details>
+                            <summary class="btn-secondary list-none">Reject</summary>
+                            <form method="POST" action="{{ route('admin.payout-requests.reject', $payout) }}" class="mt-3 flex flex-wrap items-start gap-3">
+                                @csrf
+                                <label for="reason_{{ $payout->id }}" class="sr-only">Reason</label>
+                                <input id="reason_{{ $payout->id }}" name="reason" class="input max-w-xs" placeholder="Reason, shown to the provider" minlength="5" maxlength="500" required>
+                                <button type="submit" class="btn-danger">Reject payout</button>
+                            </form>
+                        </details>
+                    </div>
+                @endif
+            </li>
+        @empty
+            <li class="card text-sm text-stone-600">No payout requests here.</li>
+        @endforelse
+    </ul>
+
+    <div class="mt-6">{{ $payoutRequests->links() }}</div>
 @endsection

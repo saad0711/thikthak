@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Provider;
 
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Payment;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -24,7 +24,7 @@ class DashboardController extends Controller
             // F6 and F8
             'liveOffers' => $profile?->liveOfferCount() ?? 0,
             'earned' => $profile
-                ? (float) $profile->payments()->where('status', PaymentStatus::Paid->value)->sum(DB::raw('amount - commission'))
+                ? (float) $profile->payments()->where('status', PaymentStatus::Paid->value)->with('refunds')->get()->sum(fn (Payment $payment) => $payment->providerShare())
                 : 0.0,
         ]);
     }

@@ -153,6 +153,7 @@ trait HasModeration
                 $booking->customer,
                 'booking.cancelled',
                 'Your '.$booking->serviceRequest->service->name.' booking with '.$target->name.' was cancelled because they are no longer on ThikThak. You can book another provider.',
+                route('bookings.show', $booking, false),
             );
         }
 

@@ -93,7 +93,9 @@ class ReceiptPdf
         $stampColour = $refunded ? [0.43, 0.27, 0.75] : [0.08, 0.5, 0.24];
         $y += 46;
         $pdf->text(self::LEFT, $y, $refunded ? 'REFUNDED' : 'PAID', 20, true, $stampColour);
-        if ($refunded && ($refund = $payment->refunds->last())) {
+        if ($payment->isPartlyRefunded()) {
+            $pdf->text(self::LEFT, $y + 18, $this->bdt($payment->refundedAmount()).' refunded: '.$payment->refunds->last()->reason, 9.5, false, self::MUTED);
+        } elseif ($refunded && ($refund = $payment->refunds->last())) {
             $pdf->text(self::LEFT, $y + 18, 'Refunded on '.$refund->processed_at->format('j F Y').': '.$refund->reason, 9.5, false, self::MUTED);
         }
 

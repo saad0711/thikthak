@@ -39,9 +39,9 @@
         <div class="card flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="font-semibold">Earnings</h2>
-                <p class="mt-1 text-sm text-stone-600">{{ \App\Support\Money::bdt($earned) }} received after the {{ config('thikthak.payments.commission_percent') }}% platform commission.</p>
+                <p class="mt-1 text-sm text-stone-600">{{ \App\Support\Money::bdt($earned) }} earned after the {{ config('thikthak.payments.commission_percent') }}% platform commission.</p>
             </div>
-            <a href="{{ route('provider.payments.index') }}" class="btn-secondary text-xs">See payments</a>
+            <a href="{{ route('provider.earnings.index') }}" class="btn-secondary text-xs">Earnings and payouts</a>
         </div>
     </div>
 

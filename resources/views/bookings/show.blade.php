@@ -97,6 +97,9 @@
                         <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-700">
                             {{ $settled->amountLabel() }} · {{ $settled->methodLabel() }} · {{ $settled->settled_at->format('j M Y, g:i a') }}
                             <x-status-badge :status="$settled->status" />
+                            @if ($settled->isPartlyRefunded())
+                                <span class="text-xs text-violet-700">{{ \App\Support\Money::bdt($settled->refundedAmount()) }} refunded</span>
+                            @endif
                         </p>
                         <div class="mt-4 flex flex-wrap items-center gap-3">
                             <a href="{{ route('payments.receipt', $settled) }}" class="btn-secondary">Download PDF receipt</a>

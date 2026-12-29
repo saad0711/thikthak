@@ -1,48 +1,52 @@
 @extends('layouts.app')
 
+@section('title', 'Notifications')
+
+{{-- F11: the notification center. --}}
 @section('content')
-<div class="mx-auto max-w-4xl px-4 py-8">
-    <div class="mb-6 flex items-center justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-semibold">Notifications</h1>
-            <p class="text-sm text-gray-600">You have {{ $unreadCount }} unread in-app notifications.</p>
+    <div class="mx-auto max-w-3xl">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h1 class="page-title">Notifications</h1>
+                <p class="mt-1 text-sm text-stone-600">{{ $unreadCount === 0 ? 'You\'re all caught up.' : $unreadCount.' unread' }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="{{ route('notification-preferences.edit') }}" class="link text-sm">Settings</a>
+                @if ($unreadCount > 0)
+                    <form method="POST" action="{{ route('notifications.read-all') }}">
+                        @csrf
+                        <button type="submit" class="btn-secondary">Mark all as read</button>
+                    </form>
+                @endif
+            </div>
         </div>
-        @if ($unreadCount > 0)
-            <form method="POST" action="{{ route('notifications.read-all') }}">
-                @csrf
-                <button class="rounded bg-gray-800 px-3 py-2 text-sm text-white">Mark all as read</button>
-            </form>
-        @endif
-    </div>
 
-    @if (session('status'))
-        <p class="mb-4 rounded bg-green-50 p-3 text-green-800">{{ session('status') }}</p>
-    @endif
-
-    <div id="notification-list" data-notification-list class="space-y-3">
-        @forelse ($notifications as $notification)
-            <article class="rounded-lg border p-4 {{ $notification->read_at ? 'bg-white' : 'border-blue-300 bg-blue-50' }}">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <p class="font-medium">{{ str($notification->event_type)->replace('.', ' ')->headline() }}</p>
-                        <p class="mt-1 text-sm">{{ $notification->body }}</p>
-                        <p class="mt-2 text-xs text-gray-500">{{ $notification->sent_at?->format('d M Y, h:i A') }}</p>
+        <ul class="mt-6 space-y-3">
+            @forelse ($notifications as $notification)
+                <li @class(['card flex flex-wrap items-start justify-between gap-4 p-4', 'border-teal-300 bg-teal-50/60' => $notification->isUnread()])>
+                    <div class="min-w-0 flex-1 text-sm">
+                        <p class="font-semibold">
+                            @if ($notification->url)
+                                <a href="{{ route('notifications.open', $notification) }}" class="hover:underline">{{ $notification->title() }}</a>
+                            @else
+                                {{ $notification->title() }}
+                            @endif
+                        </p>
+                        <p class="mt-1 break-words text-stone-700">{{ $notification->body }}</p>
+                        <p class="mt-1 text-xs text-stone-500">{{ $notification->sent_at->format('j M Y, g:i a') }}</p>
                     </div>
-                    @if (! $notification->read_at)
+                    @if ($notification->isUnread())
                         <form method="POST" action="{{ route('notifications.read', $notification) }}">
                             @csrf
-                            <button class="text-sm text-blue-700 underline">Mark read</button>
+                            <button type="submit" class="link cursor-pointer text-xs">Mark as read</button>
                         </form>
-                    @else
-                        <span class="text-xs text-gray-500">Read</span>
                     @endif
-                </div>
-            </article>
-        @empty
-            <p class="rounded-lg border bg-white p-6 text-gray-600">You have no notifications yet.</p>
-        @endforelse
-    </div>
+                </li>
+            @empty
+                <li class="card text-sm text-stone-600">Nothing yet. Updates about your bookings, payments and messages will appear here.</li>
+            @endforelse
+        </ul>
 
-    <div class="mt-6">{{ $notifications->links() }}</div>
-</div>
+        <div class="mt-6">{{ $notifications->links() }}</div>
+    </div>
 @endsection

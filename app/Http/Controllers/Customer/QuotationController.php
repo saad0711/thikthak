@@ -20,11 +20,13 @@ class QuotationController extends Controller
         Gate::authorize('accept', $quotation);
 
         $booking = $quotation->accept();
+
         app(NotificationDispatcher::class)->send(
-        $booking->providerProfile->user,
-        'quotation.accepted',
-        'Your quotation has been accepted by the customer.'
-    );
+            $booking->providerProfile->user,
+            'quotation.accepted',
+            $booking->customer->name.' accepted your '.$booking->priceLabel().' quote for "'.$serviceRequest->title.'".',
+            route('provider.bookings.show', $booking, false),
+        );
 
         return redirect()
             ->route('requests.show', $serviceRequest)

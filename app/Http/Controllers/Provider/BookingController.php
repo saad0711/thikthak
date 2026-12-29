@@ -62,7 +62,8 @@ class BookingController extends Controller
         app(NotificationDispatcher::class)->send(
             $booking->customer,
             'booking.cancelled',
-            'Your provider has cancelled the booking.'
+            $request->user()->name.' cancelled your '.$booking->serviceRequest->service->name.' booking. You can book another provider.',
+            route('bookings.show', $booking, false),
         );
 
         return redirect()->route('provider.bookings.index')

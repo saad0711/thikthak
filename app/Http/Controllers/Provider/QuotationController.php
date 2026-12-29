@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Provider;
 
-use App\Enums\QuoteItemType;
 use App\Enums\QuotationStatus;
+use App\Enums\QuoteItemType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Quotations\StoreQuotationRequest;
 use App\Http\Requests\Quotations\UpdateQuotationRequest;
@@ -62,7 +62,8 @@ class QuotationController extends Controller
         app(NotificationDispatcher::class)->send(
             $serviceRequest->customer,
             'quotation.received',
-            'A provider has submitted a quotation for your service request.'
+            $request->user()->name.' quoted '.$quotation->totalLabel().' for "'.$serviceRequest->title.'".',
+            route('requests.show', $serviceRequest, false),
         );
 
         return redirect()

@@ -22,8 +22,11 @@ class DisputeTest extends TestCase
     use MakesProviders, RefreshDatabase;
 
     private User $customer;
+
     private User $providerUser;
+
     private User $admin;
+
     private Booking $booking;
 
     protected function setUp(): void
@@ -104,7 +107,9 @@ class DisputeTest extends TestCase
         $this->assertEquals(400.0, (float) $refund->amount);
         // 10% commission on 400 = 40
         $this->assertEquals(40.0, (float) $refund->commission_reversal);
-        $this->assertSame(PaymentStatus::Refunded, $payment->fresh()->status);
+        // Only part went back, so the payment stays Paid.
+        $this->assertSame(PaymentStatus::Paid, $payment->fresh()->status);
+        $this->assertSame(600.0, $payment->fresh()->refundableAmount());
 
         $this->assertTrue(Notification::where('user_id', $this->customer->id)->where('event_type', 'dispute.resolved')->exists());
         $this->assertTrue(Notification::where('user_id', $this->providerUser->id)->where('event_type', 'dispute.resolved')->exists());
@@ -134,5 +139,21 @@ class DisputeTest extends TestCase
             'admin_id' => $this->admin->id,
             'action' => 'suspend',
         ]);
+    }
+
+    public function test_a_dispute_waits_for_the_job_and_each_side_gets_one(): void
+    {
+        $upcoming = Booking::factory()->at(now()->addDays(2)->toImmutable())->create([
+            'customer_id' => $this->customer->id,
+            'provider_profile_id' => $this->booking->provider_profile_id,
+        ]);
+        $this->assertFalse($upcoming->canRaiseDisputeBy($this->customer));
+
+        Dispute::submit($this->booking, $this->customer, 'The work was not finished.')
+            ->resolve($this->admin, DisputeResolutionAction::Rejected, 'The photos show it was finished.');
+
+        $booking = $this->booking->fresh();
+        $this->assertFalse($booking->canRaiseDisputeBy($this->customer));
+        $this->assertTrue($booking->canRaiseDisputeBy($this->providerUser));
     }
 }

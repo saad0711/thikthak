@@ -5,8 +5,8 @@ namespace App\Models;
 use App\Models\Concerns\HasAvailability;
 use App\Models\Concerns\HasBookings;
 use App\Models\Concerns\HasDiscovery;
-use App\Models\Concerns\HasF16Earnings;
 use App\Models\Concerns\HasF13ProviderProfile;
+use App\Models\Concerns\HasF16Earnings;
 use App\Models\Concerns\HasInstantJobs;
 use App\Models\Concerns\HasMatchingMetrics;
 use App\Models\Concerns\HasQuotations;
@@ -30,13 +30,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * reliability), F6/F8 HasInstantJobs (instant-job offers, payments received),
  * F3 HasReputation (jobs done, response time) and F18 HasMatchingMetrics
  * (acceptance rate, current workload).
-
  */
 class ProviderProfile extends Model
 {
     /** @use HasFactory<ProviderProfileFactory> */
-    use HasAvailability, HasBookings, HasDiscovery, HasF13ProviderProfile, HasF16Earnings, HasFactory, HasInstantJobs, HasQuotations, HasReputation, HasVerification;
-    
+    use HasAvailability, HasBookings, HasDiscovery, HasF13ProviderProfile, HasF16Earnings, HasFactory, HasInstantJobs, HasMatchingMetrics, HasQuotations, HasReputation, HasVerification;
+
     public const MAX_PORTFOLIO_ITEMS = 12;
 
     public const MIN_COMPLETENESS_TO_GO_ONLINE = 60;

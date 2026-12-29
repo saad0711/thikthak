@@ -41,14 +41,12 @@
         <a href="{{ route('admin.services.create') }}" class="btn-secondary">Add a service</a>
         <a href="{{ route('admin.verifications.index') }}" class="btn-secondary">Review provider verifications</a>
         <a href="{{ route('admin.payments.index') }}" class="btn-secondary">Payments and refunds</a>
-
+        <a href="{{ route('admin.payout-requests.index') }}" class="btn-secondary">Payout requests</a>
         <a href="{{ route('admin.promos.index') }}" class="btn-secondary">Promo codes</a>
         <a href="{{ route('admin.analytics') }}" class="btn-secondary">Analytics</a>
         <a href="{{ route('admin.users.index') }}" class="btn-secondary">Users and moderation</a>
         <a href="{{ route('admin.reviews.index') }}" class="btn-secondary">Reported reviews</a>
-
         <a href="{{ route('admin.matching.edit') }}" class="btn-secondary">Smart matching weights</a>
         <a href="{{ route('admin.disputes.index') }}" class="btn-secondary">Dispute queue</a>
-
     </div>
 @endsection
